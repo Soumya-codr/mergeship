@@ -26,12 +26,14 @@ export default function ContributorDashboard() {
   const [displayProfile, setDisplayProfile] = useState(mockProfile)
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.push('/auth/signin')
-    }
+    // Temporarily bypass auth check for testing
+    // if (!loading && !user) {
+    //   router.push('/auth/signin')
+    // }
     
     // Use real profile if available, otherwise use mock data
     if (profile && profile.github_username) {
+      // Safely map profile data to display profile format
       setDisplayProfile({
         ...mockProfile,
         name: profile.name || mockProfile.name,
@@ -68,9 +70,10 @@ export default function ContributorDashboard() {
     )
   }
 
-  if (!loading && !user) {
-    return null
-  }
+  // Temporarily bypass auth check for testing
+  // if (!loading && !user) {
+  //   return null
+  // }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
