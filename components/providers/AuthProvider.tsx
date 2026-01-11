@@ -23,81 +23,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // Get initial session with better error handling
-    const getInitialSession = async () => {
-      try {
-        const { data: { session }, error } = await supabase.auth.getSession()
-        
-        if (error) {
-          console.error('Session error:', error)
-          setLoading(false)
-          return
-        }
-
-        setUser(session?.user ?? null)
-        setLoading(false) // Set loading false immediately after getting session
-        
-        // Fetch profile in background if user exists
-        if (session?.user) {
-          fetchProfile(session.user.id).catch(error => {
-            console.log('Initial profile fetch failed:', error)
-          })
-        }
-      } catch (error) {
-        console.error('Session initialization error:', error)
-        setLoading(false)
-      }
-    }
-
-    getInitialSession()
+    // Simple session check - no complex logic
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null)
+      setLoading(false) // Always set loading to false immediately
+    })
 
     // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        console.log('Auth state change:', event, session?.user?.email)
-        setUser(session?.user ?? null)
-        
-        if (session?.user) {
-          // Set loading to false immediately, don't wait for profile
-          setLoading(false)
-          // Fetch profile in background without blocking
-          fetchProfile(session.user.id).catch(error => {
-            console.log('Profile fetch failed in auth change:', error)
-          })
-        } else {
-          setProfile(null)
-          setLoading(false)
-        }
-      }
-    )
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      console.log('Auth change:', event)
+      setUser(session?.user ?? null)
+      setLoading(false) // Always set loading to false
+    })
 
     return () => subscription.unsubscribe()
   }, [])
 
-  const fetchProfile = async (userId: string) => {
-    try {
-      const { data, error } = await supabase
-        .from('users')
-        .select('*')
-        .eq('id', userId)
-        .single()
-
-      if (error) {
-        console.log('Profile not found or error:', error.message)
-        // Don't treat this as a critical error
-        return
-      }
-      
-      setProfile(data)
-    } catch (error) {
-      console.log('Error fetching profile:', error)
-      // Profile fetch failed, but that's okay - user can still use the app
-    }
-  }
-
   const refreshProfile = async () => {
+    // Simple profile refresh - don't block anything
     if (user) {
-      await fetchProfile(user.id)
+      try {
+        const { data } = await supabase
+          .from('users')
+          .select('*')
+          .eq('id', user.id)
+          .single()
+        
+        if (data) setProfile(data)
+      } catch (error) {
+        console.log('Profile fetch failed:', error)
+      }
     }
   }
 
