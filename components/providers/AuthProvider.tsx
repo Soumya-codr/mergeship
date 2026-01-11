@@ -1,0 +1,109 @@
+'use client'
+
+import { createContext, useContext, useEffect, useState } from 'react'
+import { User } from '@supabase/supabase-js'
+import { supabase } from '@/lib/supabase'
+
+interface UserProfile {
+  id: string
+  github_id?: number
+  github_username?: string
+  name?: string
+  avatar_url?: string
+  skill_level?: string
+  level?: number
+  total_xp?: number
+  total_prs?: number
+  total_issues?: number
+  current_streak?: number
+  best_streak?: number
+  primary_languages?: string[]
+  frameworks?: string[]
+}
+
+interface AuthContextType {
+  user: User | null
+  profile: UserProfile | null
+  loading: boolean
+  signOut: () => Promise<void>
+}
+
+const AuthContext = createContext<AuthContextType>({
+  user: null,
+  profile: null,
+  loading: false,
+  signOut: async () => { }
+})
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null)
+  const [profile, setProfile] = useState<UserProfile | null>(null)
+  const [loading, setLoading] = useState(false) // Start with false - no loading
+
+  useEffect(() => {
+    // Simple session check - don't block anything
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      setUser(session?.user ?? null)
+
+      // Fetch profile if user exists
+      if (session?.user) {
+        try {
+          const { data: profileData } = await supabase
+            .from('users')
+            .select('*')
+            .eq('id', session.user.id)
+            .single()
+
+          setProfile(profileData)
+        } catch (error) {
+          console.error('Error fetching profile:', error)
+        }
+      }
+    }).catch(() => {
+      // Ignore errors, just continue
+    })
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      setUser(session?.user ?? null)
+
+      // Fetch profile when auth state changes
+      if (session?.user) {
+        try {
+          const { data: profileData } = await supabase
+            .from('users')
+            .select('*')
+            .eq('id', session.user.id)
+            .single()
+
+          setProfile(profileData)
+        } catch (error) {
+          console.error('Error fetching profile:', error)
+        }
+      } else {
+        setProfile(null)
+      }
+    })
+
+    return () => subscription.unsubscribe()
+  }, [])
+
+  const signOut = async () => {
+    try {
+      await supabase.auth.signOut()
+      setProfile(null)
+    } catch (error) {
+      console.log('Sign out error:', error)
+    }
+  }
+
+  return (
+    <AuthContext.Provider value={{ user, profile, loading, signOut }}>
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export function useAuth() {
+  return useContext(AuthContext)
+}

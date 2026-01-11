@@ -1,0 +1,48 @@
+{
+  "name": "mergeship",
+  "version": "1.0.0",
+  "description": "AI-powered open source contribution platform",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "type-check": "tsc --noEmit",
+    "db:generate": "supabase gen types typescript --project-id YOUR_PROJECT_ID > types/supabase.ts",
+    "db:reset": "supabase db reset",
+    "db:migrate": "supabase migration up"
+  },
+  "dependencies": {
+    "next": "14.0.4",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "@supabase/supabase-js": "^2.38.5",
+    "@supabase/auth-helpers-nextjs": "^0.8.7",
+    "@octokit/rest": "^20.0.2",
+    "@octokit/app": "^14.0.2",
+    "@octokit/webhooks": "^12.0.10",
+    "tailwindcss": "^3.3.6",
+    "autoprefixer": "^10.4.16",
+    "postcss": "^8.4.32",
+    "@headlessui/react": "^1.7.17",
+    "@heroicons/react": "^2.0.18",
+    "clsx": "^2.0.0",
+    "framer-motion": "^10.16.16",
+    "zustand": "^4.4.7",
+    "date-fns": "^2.30.0",
+    "recharts": "^2.8.0",
+    "react-markdown": "^9.0.1",
+    "remark-gfm": "^4.0.0",
+    "crypto": "^1.0.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3",
+    "@types/node": "^20.10.5",
+    "@types/react": "^18.2.45",
+    "@types/react-dom": "^18.2.18",
+    "eslint": "^8.56.0",
+    "eslint-config-next": "14.0.4",
+    "supabase": "^1.123.4"
+  }
+}

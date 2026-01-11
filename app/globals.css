@@ -1,0 +1,437 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Outfit:wght@300;500;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #000;
+  --primary: #fff;
+  --accent: #3b82f6;
+  --glass: rgba(255, 255, 255, 0.03);
+  --border: rgba(255, 255, 255, 0.08);
+}
+
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+  
+  body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg);
+    color: var(--primary);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #000;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #222;
+    border-radius: 10px;
+  }
+}
+
+@layer components {
+  /* Custom Cursor - Optimized */
+  .cursor {
+    position: fixed;
+    width: 15px;
+    height: 15px;
+    background: #fff;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    mix-blend-mode: difference;
+    will-change: transform;
+  }
+
+  /* Simple background instead of Three.js */
+  .hero-bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    background: 
+      radial-gradient(circle at 20% 50%, rgba(59, 130, 246, 0.1) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+      radial-gradient(circle at 40% 80%, rgba(16, 185, 129, 0.05) 0%, transparent 50%);
+    animation: float-bg 20s ease-in-out infinite;
+  }
+
+  @keyframes float-bg {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-20px) rotate(1deg); }
+  }
+
+  /* Simple testimonials - no complex scroll */
+  .testimonial-simple {
+    transition: all 0.3s ease-out;
+  }
+
+  /* Horizontal Scroll Section - Optimized */
+  #workflow-wrapper {
+    position: relative;
+    height: 300vh; /* This creates the scroll area */
+  }
+
+  #workflow {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    width: 300vw;
+    display: flex;
+    transition: transform 0.1s ease-out;
+    will-change: transform;
+  }
+
+  .workflow-panel {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  /* Scroll indicator styling */
+  #scroll-indicator {
+    transition: height 0.2s ease-out;
+    background: linear-gradient(135deg, #60a5fa, #a78bfa);
+  }
+
+  /* Smooth scrolling performance */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Smooth animations */
+  .animate-fade-in {
+    animation: fadeInUp 0.6s ease-out forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    
+    #workflow {
+      transition: none;
+    }
+  }
+
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Optimized 3D tilt effect */
+  .bento-card {
+    transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+    will-change: transform;
+    transform-style: preserve-3d;
+  }
+
+  .bento-card:hover {
+    transform: translateY(-10px) rotateX(5deg) rotateY(5deg);
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Enhanced glass card with better hover effects */
+  .glass-card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    backdrop-filter: blur(10px);
+    transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .glass-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+    transition: left 0.6s;
+  }
+
+  .glass-card:hover::before {
+    left: 100%;
+  }
+
+  .glass-card:hover {
+    border-color: rgba(255, 255, 255, 0.3);
+    transform: translateY(-5px);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  }
+
+  /* Enhanced buttons with better animations - Updated for futuristic vibe */
+  .btn-premium {
+    background: linear-gradient(135deg, #3b82f6, #8b5cf6, #06b6d4);
+    color: #ffffff;
+    padding: 0.6rem 1.2rem;
+    border-radius: 40px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+    display: inline-block;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 8px 25px rgba(59, 130, 246, 0.3);
+  }
+
+  .btn-premium::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    transition: left 0.6s;
+  }
+
+  .btn-premium:hover::before {
+    left: 100%;
+  }
+
+  .btn-premium:hover {
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 15px 30px rgba(59, 130, 246, 0.5), 0 0 40px rgba(139, 92, 246, 0.3);
+    background: linear-gradient(135deg, #2563eb, #7c3aed, #0891b2);
+  }
+
+  .btn-secondary {
+    color: #fff;
+    text-decoration: none;
+    font-weight: 600;
+    padding: 1rem 2.5rem;
+    border: 1px solid var(--border);
+    border-radius: 40px;
+    transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+    display: inline-block;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-secondary::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+    transition: left 0.6s;
+  }
+
+  .btn-secondary:hover::before {
+    left: 100%;
+  }
+
+  .btn-secondary:hover {
+    border-color: rgba(255, 255, 255, 0.4);
+    background: rgba(255, 255, 255, 0.1);
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 15px 30px rgba(255, 255, 255, 0.1);
+  }
+
+  /* Feature Cards - New organized layout */
+  .feature-card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    backdrop-filter: blur(10px);
+    transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .feature-card:hover {
+    border-color: rgba(255, 255, 255, 0.3);
+    transform: translateY(-5px);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  }
+
+  /* Typography */
+  .hero-title {
+    font-family: 'Outfit', sans-serif;
+    font-size: clamp(3rem, 10vw, 8rem);
+    line-height: 0.9;
+    font-weight: 800;
+    letter-spacing: -4px;
+  }
+
+  .section-title {
+    font-size: 3rem;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 800;
+    margin-bottom: 4rem;
+  }
+
+  .accent-text {
+    background: linear-gradient(135deg, #60a5fa, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Badge */
+  .hero-badge {
+    background: var(--glass);
+    padding: 0.5rem 1rem;
+    border-radius: 50px;
+    border: 1px solid var(--border);
+    font-size: 0.7rem;
+    margin-bottom: 2rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    display: inline-block;
+  }
+
+  /* Stats */
+  .stats-grid {
+    display: flex;
+    gap: 5rem;
+    margin-top: 8rem;
+    justify-content: center;
+  }
+
+  .stat-item h4 {
+    font-size: 2.5rem;
+    font-weight: 800;
+    margin-bottom: 0.5rem;
+  }
+
+  .stat-item p {
+    color: #555;
+    font-size: 0.7rem;
+    letter-spacing: 1px;
+  }
+
+  /* Testimonials */
+  .test-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2rem;
+  }
+
+  .test-card {
+    padding: 3rem;
+    background: #050505;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+  }
+
+  .test-card p {
+    color: #ccc;
+    line-height: 1.8;
+    margin-bottom: 2rem;
+  }
+
+  .author {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .author-avatar {
+    width: 40px;
+    height: 40px;
+    background: #222;
+    border-radius: 50%;
+  }
+
+  .author h5 {
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+
+  .author p {
+    font-size: 0.6rem;
+    color: #555;
+    margin: 0;
+  }
+}
+
+@layer utilities {
+  .text-shadow {
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .hero-title {
+    font-size: 3rem;
+    letter-spacing: -2px;
+  }
+
+  .section-title {
+    font-size: 2rem;
+  }
+
+  .test-card {
+    padding: 2rem;
+  }
+
+  /* Optimize mobile performance */
+  .cursor {
+    display: none;
+  }
+
+  .hero-bg {
+    animation: none;
+  }
+
+  /* Mobile horizontal scroll adjustments */
+  #workflow-wrapper {
+    height: 200vh; /* Shorter on mobile */
+  }
+
+  .workflow-panel {
+    padding: 2rem 1rem;
+  }
+
+  .workflow-panel .flex {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .workflow-panel .text-\[20vw\] {
+    font-size: 15vw;
+  }
+
+  /* Mobile feature layout */
+  .feature-card {
+    margin-bottom: 2rem;
+  }
+}
