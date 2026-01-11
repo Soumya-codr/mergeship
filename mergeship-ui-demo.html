@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MergeShip - AI-Powered Open Source Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #020617;
+            color: white;
+            line-height: 1.6;
+            background-image: 
+                radial-gradient(at 40% 20%, rgba(120, 119, 198, 0.3) 0px, transparent 50%),
+                radial-gradient(at 80% 0%, rgba(120, 119, 198, 0.2) 0px, transparent 50%),
+                radial-gradient(at 0% 50%, rgba(59, 130, 246, 0.2) 0px, transparent 50%);
+        }
+
+        /* Header Styles */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(2, 6, 23, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            height: 64px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            color: white;
+        }
+
+        .logo-text {
+            font-size: 20px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: #d1d5db;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: white;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2563eb, #3b82f6);
+            color: white;
+            padding: 0.75rem 2rem;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            padding: 0.75rem 2rem;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+
+        /* Hero Section */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            padding-top: 96px;
+            padding-bottom: 48px;
+        }
+
+        .hero-bg {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #020617 0%, #0f172a 50%, #334155 100%);
+        }
+
+        .hero-grid {
+            position: absolute;
+            inset: 0;
+            opacity: 0.2;
+            background-image: 
+                linear-gradient(rgba(59, 130, 246, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59, 130, 246, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+
+        .hero-float1 {
+            position: absolute;
+            top: 80px;
+            left: 80px;
+            width: 288px;
+            height: 288px;
+            background: rgba(59, 130, 246, 0.1);
+            border-radius: 50%;
+            filter: blur(60px);
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .hero-float2 {
+            position: absolute;
+            bottom: 80px;
+            right: 80px;
+            width: 384px;
+            height: 384px;
+            background: rgba(139, 92, 246, 0.1);
+            border-radius: 50%;
+            filter: blur(60px);
+            animation: float 6s ease-in-out infinite;
+            animation-delay: 2s;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 10;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            text-align: center;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            margin-bottom: 2rem;
+            font-size: 14px;
+            color: #d1d5db;
+        }
+
+        .hero-title {
+            font-size: clamp(3rem, 8vw, 5rem);
+            font-weight: bold;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+        }
+
+        .hero-title .accent {
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero-subtitle {
+            font-size: 1.25rem;
+            color: #9ca3af;
+            max-width: 768px;
+            margin: 0 auto 3rem;
+            line-height: 1.6;
+        }
+
+        .hero-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            align-items: center;
+            margin-bottom: 4rem;
+        }
+
+        @media (min-width: 640px) {
+            .hero-buttons {
+                flex-direction: row;
+                justify-content: center;
+            }
+        }
+
+        .hero-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.37);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            box-shadow: 0 8px 16px rgba(59, 130, 246, 0.15);
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: #9ca3af;
+        }
+
+        /* Features Section */
+        .features {
+            padding: 6rem 2rem;
+            position: relative;
+        }
+
+        .features-bg {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, 
+                rgba(15, 23, 42, 0.8) 0%, 
+                rgba(30, 41, 59, 0.6) 50%, 
+                rgba(51, 65, 85, 0.4) 100%);
+        }
+
+        .features-content {
+            position: relative;
+            z-index: 10;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .section-header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+
+        .section-subtitle {
+            font-size: 1.125rem;
+            color: #9ca3af;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+        }
+
+        .feature-card {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.5), rgba(51, 65, 85, 0.3));
+            border: 1px solid rgba(100, 116, 139, 0.5);
+            border-radius: 16px;
+            padding: 2rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .feature-card:hover {
+            border-color: rgba(59, 130, 246, 0.3);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .feature-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .feature-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+        }
+
+        .feature-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            transition: color 0.3s;
+        }
+
+        .feature-card:hover .feature-title {
+            color: #93c5fd;
+        }
+
+        .feature-description {
+            color: #9ca3af;
+            line-height: 1.7;
+            transition: color 0.3s;
+        }
+
+        .feature-card:hover .feature-description {
+            color: #d1d5db;
+        }
+
+        /* How It Works Section */
+        .how-it-works {
+            padding: 6rem 2rem;
+            background: linear-gradient(135deg, #020617 0%, #0f172a 50%, #020617 100%);
+        }
+
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 3rem;
+            margin-top: 4rem;
+        }
+
+        .step-card {
+            text-align: center;
+            position: relative;
+        }
+
+        .step-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            position: relative;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .step-number {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 24px;
+            height: 24px;
+            background: white;
+            color: #020617;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .step-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            transition: color 0.3s;
+        }
+
+        .step-card:hover .step-title {
+            color: #93c5fd;
+        }
+
+        .step-description {
+            color: #9ca3af;
+            font-size: 0.875rem;
+            line-height: 1.6;
+            transition: color 0.3s;
+        }
+
+        .step-card:hover .step-description {
+            color: #d1d5db;
+        }
+
+        /* Testimonials Section */
+        .testimonials {
+            padding: 6rem 2rem;
+            position: relative;
+        }
+
+        .testimonials-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 4rem;
+        }
+
+        .testimonial-card {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.5), rgba(51, 65, 85, 0.3));
+            border: 1px solid rgba(100, 116, 139, 0.5);
+            border-radius: 16px;
+            padding: 2rem;
+            transition: all 0.3s;
+        }
+
+        .testimonial-card:hover {
+            border-color: rgba(59, 130, 246, 0.3);
+            transform: translateY(-4px);
+        }
+
+        .stars {
+            display: flex;
+            gap: 0.25rem;
+            margin-bottom: 1rem;
+        }
+
+        .star {
+            width: 16px;
+            height: 16px;
+            color: #fbbf24;
+        }
+
+        .testimonial-text {
+            font-size: 0.875rem;
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+            color: #f3f4f6;
+        }
+
+        .testimonial-author {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .author-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid rgba(100, 116, 139, 0.5);
+        }
+
+        .author-info h4 {
+            font-weight: 600;
+            font-size: 0.875rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .author-info p {
+            font-size: 0.75rem;
+            color: #9ca3af;
+        }
+
+        /* CTA Section */
+        .cta {
+            padding: 6rem 2rem;
+            background: linear-gradient(135deg, #020617 0%, #0f172a 50%, #020617 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-float1 {
+            position: absolute;
+            top: 40px;
+            left: 40px;
+            width: 256px;
+            height: 256px;
+            background: rgba(59, 130, 246, 0.1);
+            border-radius: 50%;
+            filter: blur(60px);
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .cta-float2 {
+            position: absolute;
+            bottom: 40px;
+            right: 40px;
+            width: 320px;
+            height: 320px;
+            background: rgba(139, 92, 246, 0.1);
+            border-radius: 50%;
+            filter: blur(60px);
+            animation: float 6s ease-in-out infinite;
+            animation-delay: 1s;
+        }
+
+        .cta-content {
+            position: relative;
+            z-index: 10;
+            max-width: 1000px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        .cta-card {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 3rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.37);
+        }
+
+        .cta-title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 1.5rem;
+        }
+
+        .cta-subtitle {
+            font-size: 1.25rem;
+            color: #9ca3af;
+            margin-bottom: 2rem;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .cta-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            align-items: center;
+            margin-bottom: 3rem;
+        }
+
+        @media (min-width: 640px) {
+            .cta-buttons {
+                flex-direction: row;
+                justify-content: center;
+            }
+        }
+
+        .cta-features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            font-size: 0.875rem;
+            color: #9ca3af;
+        }
+
+        .cta-feature {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .check-icon {
+            width: 20px;
+            height: 20px;
+            color: #10b981;
+        }
+
+        /* Animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @keyframes fadeInUp {
+            from { 
+                opacity: 0; 
+                transform: translateY(30px);
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in-up {
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        /* Mobile Menu */
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+            
+            .mobile-menu-btn {
+                display: block;
+            }
+            
+            .nav-buttons {
+                display: none;
+            }
+            
+            .hero-title {
+                font-size: 2.5rem;
+            }
+            
+            .hero-subtitle {
+                font-size: 1rem;
+            }
+            
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .steps-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .testimonials-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Utility Classes */
+        .gradient-blue-purple {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+        }
+
+        .gradient-purple-pink {
+            background: linear-gradient(135deg, #8b5cf6, #ec4899);
+        }
+
+        .gradient-green-emerald {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+
+        .gradient-orange-red {
+            background: linear-gradient(135deg, #f97316, #ef4444);
+        }
+
+        .gradient-indigo-purple {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        }
+
+        .gradient-yellow-orange {
+            background: linear-gradient(135deg, #eab308, #f97316);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <nav class="nav">
+            <a href="#" class="logo">
+                <div class="logo-icon">MS</div>
+                <span class="logo-text">MergeShip</span>
+            </a>
+            
+            <ul class="nav-links">
+                <li><a href="#features">Features</a></li>
+                <li><a href="#how-it-works">How it Works</a></li>
+                <li><a href="#pricing">Pricing</a></li>
+                <li><a href="#about">About</a></li>
+            </ul>
+            
+            <div class="nav-buttons">
+                <a href="#" class="nav-link">Sign in</a>
+                <a href="#" class="btn-primary">Get started</a>
+            </div>
+            
+            <button class="mobile-menu-btn">☰</button>
+        </nav>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-grid"></div>
+        <div class="hero-float1"></div>
+        <div class="hero-float2"></div>
+        
+        <div class="hero-content">
+            <div class="hero-badge fade-in-up">
+                ✨ AI-Powered Open Source Platform
+            </div>
+            
+            <h1 class="hero-title fade-in-up">
+                Transform Your<br>
+                <span class="accent">Open Source Journey</span>
+            </h1>
+            
+            <p class="hero-subtitle fade-in-up">
+                Connect with perfect projects, level up your skills, and build meaningful contributions 
+                with AI-powered matching and gamified learning.
+            </p>
+            
+            <div class="hero-buttons fade-in-up">
+                <a href="#" class="btn-primary">
+                    Start Contributing →
+                </a>
+                <a href="#" class="btn-secondary">
+                    I'm a Maintainer →
+                </a>
+            </div>
+            
+            <div class="hero-stats fade-in-up">
+                <div class="stat-card">
+                    <div class="stat-icon gradient-blue-purple">
+                        &lt;/&gt;
+                    </div>
+                    <div class="stat-number">10K+</div>
+                    <div class="stat-label">Active Projects</div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon gradient-purple-pink">
+                        👥
+                    </div>
+                    <div class="stat-number">50K+</div>
+                    <div class="stat-label">Contributors</div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon gradient-green-emerald">
+                        ✨
+                    </div>
+                    <div class="stat-number">95%</div>
+                    <div class="stat-label">Match Success</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features" id="features">
+        <div class="features-bg"></div>
+        <div class="features-content">
+            <div class="section-header">
+                <h2 class="section-title">
+                    Everything you need to <span class="accent">excel in open source</span>
+                </h2>
+                <p class="section-subtitle">
+                    Powerful features designed to accelerate your contribution journey and maximize your impact.
+                </p>
+            </div>
+            
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-header">
+                        <div class="feature-icon gradient-blue-purple">✨</div>
+                        <h3 class="feature-title">AI-Powered Matching</h3>
+                    </div>
+                    <p class="feature-description">
+                        Our intelligent algorithm analyzes your GitHub profile, skills, and preferences to find perfect project matches.
+                    </p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-header">
+                        <div class="feature-icon gradient-purple-pink">🚀</div>
+                        <h3 class="feature-title">Skill-Based Progression</h3>
+                    </div>
+                    <p class="feature-description">
+                        Level up through our gamified system. Earn XP, unlock achievements, and track your growth as a developer.
+                    </p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-header">
+                        <div class="feature-icon gradient-green-emerald">👥</div>
+                        <h3 class="feature-title">Community Groups</h3>
+                    </div>
+                    <p class="feature-description">
+                        Join skill-based communities, collaborate with peers, and learn from experienced developers in your field.
+                    </p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-header">
+                        <div class="feature-icon gradient-orange-red">📊</div>
+                        <h3 class="feature-title">Smart Analytics</h3>
+                    </div>
+                    <p class="feature-description">
+                        Get detailed insights into your contribution patterns, skill development, and impact on the open source community.
+                    </p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-header">
+                        <div class="feature-icon gradient-indigo-purple">&lt;/&gt;</div>
+                        <h3 class="feature-title">Project Insights</h3>
+                    </div>
+                    <p class="feature-description">
+                        Understand project complexity, required skills, and time commitment before you start contributing.
+                    </p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-header">
+                        <div class="feature-icon gradient-yellow-orange">🏆</div>
+                        <h3 class="feature-title">Achievement System</h3>
+                    </div>
+                    <p class="feature-description">
+                        Unlock badges, celebrate milestones, and showcase your open source journey with our comprehensive achievement system.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section class="how-it-works" id="how-it-works">
+        <div class="features-content">
+            <div class="section-header">
+                <h2 class="section-title">
+                    How <span class="accent">MergeShip</span> Works
+                </h2>
+                <p class="section-subtitle">
+                    Get started with open source contributions in four simple steps
+                </p>
+            </div>
+            
+            <div class="steps-grid">
+                <div class="step-card">
+                    <div class="step-icon gradient-blue-purple">
+                        👤
+                        <div class="step-number">1</div>
+                    </div>
+                    <h3 class="step-title">Connect GitHub</h3>
+                    <p class="step-description">
+                        Link your GitHub account and let our AI analyze your skills, experience, and interests.
+                    </p>
+                </div>
+                
+                <div class="step-card">
+                    <div class="step-icon gradient-purple-pink">
+                        🔍
+                        <div class="step-number">2</div>
+                    </div>
+                    <h3 class="step-title">Discover Issues</h3>
+                    <p class="step-description">
+                        Get personalized issue recommendations that match your skill level and learning goals.
+                    </p>
+                </div>
+                
+                <div class="step-card">
+                    <div class="step-icon gradient-green-emerald">
+                        💻
+                        <div class="step-number">3</div>
+                    </div>
+                    <h3 class="step-title">Contribute</h3>
+                    <p class="step-description">
+                        Work on issues with guidance from maintainers and support from the community.
+                    </p>
+                </div>
+                
+                <div class="step-card">
+                    <div class="step-icon gradient-yellow-orange">
+                        🏆
+                        <div class="step-number">4</div>
+                    </div>
+                    <h3 class="step-title">Level Up</h3>
+                    <p class="step-description">
+                        Earn XP, unlock achievements, and progress through skill levels as you contribute.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials Section -->
+    <section class="testimonials">
+        <div class="features-bg"></div>
+        <div class="features-content">
+            <div class="section-header">
+                <h2 class="section-title">
+                    Loved by <span class="accent">developers worldwide</span>
+                </h2>
+                <p class="section-subtitle">
+                    See what contributors and maintainers are saying about MergeShip
+                </p>
+            </div>
+            
+            <div class="testimonials-grid">
+                <div class="testimonial-card">
+                    <div class="stars">
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                    </div>
+                    <p class="testimonial-text">
+                        "MergeShip helped me find my first open source contribution. The AI matching is incredible - it found issues that were perfect for my skill level. I've leveled up from beginner to intermediate in just 3 months!"
+                    </p>
+                    <div class="testimonial-author">
+                        <img src="https://images.unsplash.com/photo-1494790108755-2616b612b786?w=100&h=100&fit=crop&crop=face" alt="Sarah Chen" class="author-avatar">
+                        <div class="author-info">
+                            <h4>Sarah Chen</h4>
+                            <p>Frontend Developer • Tech Startup</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="testimonial-card">
+                    <div class="stars">
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                    </div>
+                    <p class="testimonial-text">
+                        "As a maintainer, MergeShip has been a game-changer. The smart triage system saves me hours every week, and the contributor matching means we get high-quality PRs from people who actually understand the codebase."
+                    </p>
+                    <div class="testimonial-author">
+                        <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=face" alt="Marcus Rodriguez" class="author-avatar">
+                        <div class="author-info">
+                            <h4>Marcus Rodriguez</h4>
+                            <p>Open Source Maintainer • Popular React Library</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="testimonial-card">
+                    <div class="stars">
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                        <span class="star">★</span>
+                    </div>
+                    <p class="testimonial-text">
+                        "The community aspect is amazing. Being in the intermediate skill group helped me connect with other developers at my level. We support each other and learn together. It's like having a coding buddy system!"
+                    </p>
+                    <div class="testimonial-author">
+                        <img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop&crop=face" alt="Priya Patel" class="author-avatar">
+                        <div class="author-info">
+                            <h4>Priya Patel</h4>
+                            <p>Backend Engineer • Fintech Company</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta">
+        <div class="cta-float1"></div>
+        <div class="cta-float2"></div>
+        
+        <div class="cta-content">
+            <div class="cta-card">
+                <h2 class="cta-title">
+                    Ready to transform your <span class="accent">open source journey?</span>
+                </h2>
+                <p class="cta-subtitle">
+                    Join thousands of developers who are already using MergeShip to make meaningful contributions 
+                    and build amazing projects together.
+                </p>
+                
+                <div class="cta-buttons">
+                    <a href="#" class="btn-primary">
+                        Start Contributing →
+                    </a>
+                    <a href="#" class="btn-secondary">
+                        I'm a Maintainer →
+                    </a>
+                </div>
+                
+                <div class="cta-features">
+                    <div class="cta-feature">
+                        <span class="check-icon">✓</span>
+                        <span>Free to get started</span>
+                    </div>
+                    <div class="cta-feature">
+                        <span class="check-icon">✓</span>
+                        <span>No credit card required</span>
+                    </div>
+                    <div class="cta-feature">
+                        <span class="check-icon">✓</span>
+                        <span>Setup in 2 minutes</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // Simple scroll animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('fade-in-up');
+                }
+            });
+        }, observerOptions);
+
+        // Observe all cards and sections
+        document.querySelectorAll('.feature-card, .step-card, .testimonial-card, .stat-card').forEach(el => {
+            observer.observe(el);
+        });
+
+        // Mobile menu toggle (basic implementation)
+        document.querySelector('.mobile-menu-btn').addEventListener('click', function() {
+            alert('Mobile menu would open here');
+        });
+
+        // Smooth scrolling for navigation links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
