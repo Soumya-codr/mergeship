@@ -10,10 +10,23 @@ export default function AuthCallback() {
     useEffect(() => {
         // The Supabase client automatically handles the hash fragment
         // and sets the session. We just need to wait for it and redirect.
-        const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+        const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
             if (event === 'SIGNED_IN' && session) {
-                // Run any profile creation logic here if needed, or rely on the SQL trigger
-                router.push('/contributor/dashboard')
+                try {
+                    // Sync GitHub data
+                    await fetch('/api/user/sync', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            userId: session.user.id,
+                            username: session.user.user_metadata.user_name
+                        })
+                    })
+                } catch (err) {
+                    console.error('Sync failed', err)
+                } finally {
+                    router.push('/contributor/dashboard')
+                }
             }
         })
 
