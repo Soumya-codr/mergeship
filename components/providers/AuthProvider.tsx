@@ -35,24 +35,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         setUser(session?.user ?? null)
+        setLoading(false) // Set loading false immediately after getting session
         
+        // Fetch profile in background if user exists
         if (session?.user) {
-          // Try to fetch profile with timeout
-          const timeoutId = setTimeout(() => {
-            console.log('Profile fetch timeout, continuing with user data only')
-            setLoading(false)
-          }, 3000)
-
-          try {
-            await fetchProfile(session.user.id)
-            clearTimeout(timeoutId)
-          } catch (error) {
-            console.log('Profile fetch failed, using user data only')
-            clearTimeout(timeoutId)
-            setLoading(false)
-          }
-        } else {
-          setLoading(false)
+          fetchProfile(session.user.id).catch(error => {
+            console.log('Initial profile fetch failed:', error)
+          })
         }
       } catch (error) {
         console.error('Session initialization error:', error)
@@ -69,12 +58,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(session?.user ?? null)
         
         if (session?.user) {
-          try {
-            await fetchProfile(session.user.id)
-          } catch (error) {
-            console.log('Profile fetch failed in auth change')
-            setLoading(false)
-          }
+          // Set loading to false immediately, don't wait for profile
+          setLoading(false)
+          // Fetch profile in background without blocking
+          fetchProfile(session.user.id).catch(error => {
+            console.log('Profile fetch failed in auth change:', error)
+          })
         } else {
           setProfile(null)
           setLoading(false)
@@ -87,28 +76,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const fetchProfile = async (userId: string) => {
     try {
-      // Add timeout to prevent hanging
-      const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Profile fetch timeout')), 5000)
-      )
-      
-      const fetchPromise = supabase
+      const { data, error } = await supabase
         .from('users')
         .select('*')
         .eq('id', userId)
         .single()
 
-      const { data, error } = await Promise.race([fetchPromise, timeoutPromise]) as any
-
       if (error) {
-        console.error('Error fetching profile:', error)
-      } else {
-        setProfile(data)
+        console.log('Profile not found or error:', error.message)
+        // Don't treat this as a critical error
+        return
       }
+      
+      setProfile(data)
     } catch (error) {
-      console.error('Error fetching profile:', error)
-    } finally {
-      setLoading(false)
+      console.log('Error fetching profile:', error)
+      // Profile fetch failed, but that's okay - user can still use the app
     }
   }
 

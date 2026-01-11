@@ -26,10 +26,14 @@ export default function ContributorDashboard() {
   const [displayProfile, setDisplayProfile] = useState(mockProfile)
 
   useEffect(() => {
-    // Redirect to signin if not authenticated
+    // Redirect to signin if not authenticated (only when loading is complete)
     if (!loading && !user) {
       router.push('/auth/signin')
+      return
     }
+    
+    // Don't process profile data while still loading
+    if (loading) return
     
     // Use real profile if available, otherwise use mock data with real GitHub info
     if (profile && profile.github_username) {
