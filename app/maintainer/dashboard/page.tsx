@@ -26,10 +26,10 @@ export default function MaintainerDashboard() {
   const [displayProfile, setDisplayProfile] = useState(mockMaintainerProfile)
 
   useEffect(() => {
-    // Temporarily bypass auth check for testing
-    // if (!loading && !user) {
-    //   router.push('/auth/signin')
-    // }
+    // Redirect to signin if not authenticated
+    if (!loading && !user) {
+      router.push('/auth/signin')
+    }
     
     // Use real profile if available, otherwise use mock data
     if (profile && profile.github_username) {
@@ -57,10 +57,9 @@ export default function MaintainerDashboard() {
     )
   }
 
-  // Temporarily bypass auth check for testing
-  // if (!loading && !user) {
-  //   return null
-  // }
+  if (!loading && !user) {
+    return null
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-blue-50">

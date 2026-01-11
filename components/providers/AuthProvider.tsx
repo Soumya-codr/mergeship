@@ -23,25 +23,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    // Get initial session with timeout
+    // Get initial session with better error handling
     const getInitialSession = async () => {
       try {
-        const { data: { session } } = await supabase.auth.getSession()
+        const { data: { session }, error } = await supabase.auth.getSession()
+        
+        if (error) {
+          console.error('Session error:', error)
+          setLoading(false)
+          return
+        }
+
         setUser(session?.user ?? null)
         
         if (session?.user) {
-          // Try to fetch profile but don't block if it fails
+          // Try to fetch profile with timeout
+          const timeoutId = setTimeout(() => {
+            console.log('Profile fetch timeout, continuing with user data only')
+            setLoading(false)
+          }, 3000)
+
           try {
             await fetchProfile(session.user.id)
+            clearTimeout(timeoutId)
           } catch (error) {
-            console.log('Profile fetch failed, using fallback')
+            console.log('Profile fetch failed, using user data only')
+            clearTimeout(timeoutId)
             setLoading(false)
           }
         } else {
           setLoading(false)
         }
       } catch (error) {
-        console.error('Session error:', error)
+        console.error('Session initialization error:', error)
         setLoading(false)
       }
     }
@@ -51,7 +65,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
+        console.log('Auth state change:', event, session?.user?.email)
         setUser(session?.user ?? null)
+        
         if (session?.user) {
           try {
             await fetchProfile(session.user.id)
