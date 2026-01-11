@@ -32,7 +32,21 @@ export default function ContributorDashboard() {
     
     // Use real profile if available, otherwise use mock data
     if (profile && profile.github_username) {
-      setDisplayProfile(profile)
+      setDisplayProfile({
+        ...mockProfile,
+        name: profile.name || mockProfile.name,
+        github_username: profile.github_username,
+        avatar_url: profile.avatar_url || mockProfile.avatar_url,
+        level: profile.level || mockProfile.level,
+        total_xp: profile.total_xp || mockProfile.total_xp,
+        total_prs: profile.total_prs || mockProfile.total_prs,
+        total_issues: profile.total_issues || mockProfile.total_issues,
+        current_streak: profile.current_streak || mockProfile.current_streak,
+        best_streak: profile.best_streak || mockProfile.best_streak,
+        skill_level: profile.skill_level || mockProfile.skill_level,
+        primary_languages: profile.primary_languages || mockProfile.primary_languages,
+        frameworks: profile.frameworks || mockProfile.frameworks
+      })
     } else {
       // Use mock data with user's GitHub info if available
       if (user?.user_metadata) {
