@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { GitHubAppManager } from '@/lib/github'
+
+// Force dynamic rendering for this API route
+export const dynamic = 'force-dynamic'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
@@ -15,15 +17,18 @@ export async function POST(request: NextRequest) {
 
         // Check if we have proper environment variables
         if (!supabaseUrl || !serviceRoleKey || supabaseUrl.includes('placeholder')) {
-            return NextResponse.json({ 
-                success: true, 
-                message: 'Demo mode - sync skipped' 
+            return NextResponse.json({
+                success: true,
+                message: 'Demo mode - sync skipped'
             })
         }
 
         const supabase = createClient(supabaseUrl, serviceRoleKey)
 
         try {
+            // Dynamically import GitHub manager to avoid build-time issues
+            const { GitHubAppManager } = await import('@/lib/github')
+
             // Fetch real GitHub profile data
             const githubManager = new GitHubAppManager()
             const profileAnalysis = await githubManager.analyzeGitHubProfile(username)
@@ -36,7 +41,7 @@ export async function POST(request: NextRequest) {
                     primary_languages: profileAnalysis.primaryLanguages,
                     frameworks: profileAnalysis.frameworks,
                     total_xp: Math.max(100, profileAnalysis.stats.totalStars * 10), // XP based on stars
-                    experience_areas: profileAnalysis.primaryLanguages.map(lang => lang.toLowerCase()),
+                    experience_areas: profileAnalysis.primaryLanguages.map((lang: string) => lang.toLowerCase()),
                     settings: {
                         last_analyzed: new Date().toISOString(),
                         sync_method: 'github_api',
@@ -63,7 +68,7 @@ export async function POST(request: NextRequest) {
         } catch (githubError: any) {
             // Fallback to basic data if GitHub API fails
             console.error('GitHub analysis error:', githubError)
-            
+
             const { error } = await supabase
                 .from('users')
                 .update({
@@ -98,7 +103,7 @@ export async function POST(request: NextRequest) {
 
     } catch (error: any) {
         console.error('Sync error:', error)
-        return NextResponse.json({ 
+        return NextResponse.json({
             error: error.message,
             success: false
         }, { status: 500 })
