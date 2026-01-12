@@ -3,6 +3,7 @@
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { supabase } from '@/lib/supabase'
 
 // Mock realistic GitHub data for demo
 const mockProfile = {
@@ -35,6 +36,41 @@ export default function ContributorDashboard() {
     // Don't process profile data while still loading
     if (loading) return
 
+    // Create user in database if doesn't exist
+    const ensureUserExists = async () => {
+      if (!user?.id || !user?.user_metadata?.user_name) return
+
+      try {
+        // Try to create user (will be ignored if already exists)
+        await (supabase as any)
+          .from('users')
+          .insert({
+            id: user.id,
+            github_id: user.user_metadata.provider_id,
+            github_username: user.user_metadata.user_name,
+            name: user.user_metadata.full_name || user.user_metadata.name,
+            email: user.email,
+            avatar_url: user.user_metadata.avatar_url,
+            role: 'contributor',
+            skill_level: 'BEGINNER',
+            total_xp: 0,
+            level: 1,
+            current_streak: 0,
+            best_streak: 0,
+            total_prs: 0,
+            total_issues: 0,
+            primary_languages: [],
+            frameworks: [],
+            experience_areas: []
+          })
+          .select()
+          .single()
+      } catch (err) {
+        // Ignore errors - user might already exist
+        console.log('User might already exist (expected)')
+      }
+    }
+
     // Auto-sync GitHub data if this is a new user or data is stale
     const syncGitHubData = async () => {
       if (!user?.id || !user?.user_metadata?.user_name) return
@@ -57,6 +93,14 @@ export default function ContributorDashboard() {
       } catch (error) {
         console.error('Failed to sync GitHub data:', error)
       }
+    }
+
+    // Ensure user exists first
+    if (!profile) {
+      ensureUserExists().then(() => {
+        // After creating user, trigger sync
+        syncGitHubData()
+      })
     }
 
     // Use real profile if available, otherwise use mock data with real GitHub info
@@ -91,9 +135,6 @@ export default function ContributorDashboard() {
         github_username: user.user_metadata.user_name || mockProfile.github_username,
         avatar_url: user.user_metadata.avatar_url || mockProfile.avatar_url
       })
-
-      // Trigger sync for new users
-      syncGitHubData()
     }
   }, [user, profile, loading, router])
 
