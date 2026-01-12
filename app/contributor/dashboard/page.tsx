@@ -15,9 +15,17 @@ export default function ContributorDashboard() {
   const [progress, setProgress] = useState(0)
   const [loadingText, setLoadingText] = useState('')
 
+  // Don't redirect while still checking auth
   useEffect(() => {
-    if (!loading && !user) {
+    // Only redirect if we're sure user is not authenticated
+    // Don't redirect during loading phase
+    if (loading) return
+
+    if (!user) {
+      console.log('No user found, redirecting to signin')
       router.push('/auth/signin')
+    } else {
+      console.log('User authenticated:', user.email)
     }
   }, [user, loading, router])
 
