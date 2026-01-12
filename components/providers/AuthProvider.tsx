@@ -42,11 +42,15 @@ const AuthContext = createContext<AuthContextType>({
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<UserProfile | null>(null)
-  const [loading, setLoading] = useState(false) // Start with false - no loading
+  const [loading, setLoading] = useState(true) // Start with TRUE - we're checking auth
 
   useEffect(() => {
-    // Simple session check - don't block anything
+    console.log('[AuthProvider] Initializing...')
+    setLoading(true)
+
+    // Check current session
     supabase.auth.getSession().then(async ({ data: { session } }) => {
+      console.log('[AuthProvider] Initial session check:', session?.user?.email || 'No session')
       setUser(session?.user ?? null)
 
       // Fetch profile if user exists
@@ -58,21 +62,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             .eq('id', session.user.id)
             .single()
 
+          console.log('[AuthProvider] Profile loaded:', profileData?.github_username)
           setProfile(profileData)
         } catch (error) {
-          console.error('Error fetching profile:', error)
+          console.error('[AuthProvider] Profile fetch error:', error)
+          setProfile(null)
         }
       }
-    }).catch(() => {
-      // Ignore errors, just continue
+
+      // Finish loading
+      setLoading(false)
     })
 
     // Listen for auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      console.log('[AuthProvider] Auth state changed:', event, session?.user?.email)
+
       setUser(session?.user ?? null)
 
-      // Fetch profile when auth state changes
       if (session?.user) {
+        // Fetch profile on sign in
         try {
           const { data: profileData } = await supabase
             .from('users')
@@ -82,14 +91,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
           setProfile(profileData)
         } catch (error) {
-          console.error('Error fetching profile:', error)
+          console.error('[AuthProvider] Profile fetch error on auth change:', error)
         }
       } else {
         setProfile(null)
       }
     })
 
-    return () => subscription.unsubscribe()
+    return () => {
+      subscription.unsubscribe()
+    }
   }, [])
 
   const refreshProfile = async () => {
