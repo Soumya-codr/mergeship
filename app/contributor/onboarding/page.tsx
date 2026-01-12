@@ -61,7 +61,7 @@ export default function ContributorOnboardingPage() {
         skill_level: preferences.skillLevelOverride || profile.skill_level,
         primary_languages: preferences.interestedLanguages.length > 0
           ? preferences.interestedLanguages
-          : profile.primary_languages,
+          : (profile.primary_languages || []),
         settings: {
           ...profile.settings,
           onboardingCompleted: true,
@@ -255,8 +255,8 @@ export default function ContributorOnboardingPage() {
                       key={lang}
                       onClick={() => handleLanguageToggle(lang)}
                       className={`p-2 rounded-lg text-sm font-medium transition-colors ${preferences.interestedLanguages.includes(lang)
-                          ? 'bg-blue-500/20 text-blue-300 border-2 border-blue-500/30'
-                          : 'bg-gray-800 text-gray-300 border-2 border-transparent hover:bg-gray-700'
+                        ? 'bg-blue-500/20 text-blue-300 border-2 border-blue-500/30'
+                        : 'bg-gray-800 text-gray-300 border-2 border-transparent hover:bg-gray-700'
                         }`}
                     >
                       {lang}
@@ -281,8 +281,8 @@ export default function ContributorOnboardingPage() {
                       key={goal}
                       onClick={() => handleGoalToggle(goal)}
                       className={`p-3 rounded-lg text-sm font-medium text-left transition-colors ${preferences.contributionGoals.includes(goal)
-                          ? 'bg-blue-500/20 text-blue-300 border-2 border-blue-500/30'
-                          : 'bg-gray-800 text-gray-300 border-2 border-transparent hover:bg-gray-700'
+                        ? 'bg-blue-500/20 text-blue-300 border-2 border-blue-500/30'
+                        : 'bg-gray-800 text-gray-300 border-2 border-transparent hover:bg-gray-700'
                         }`}
                     >
                       {goal}
@@ -350,7 +350,7 @@ export default function ContributorOnboardingPage() {
                     <span className="ml-2 text-white">
                       {(preferences.interestedLanguages.length > 0
                         ? preferences.interestedLanguages
-                        : profile.primary_languages
+                        : (profile.primary_languages || [])
                       ).slice(0, 3).join(', ')}
                     </span>
                   </div>
