@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { supabaseAdmin } from '@/lib/supabase'
 import { fetchGitHubStats, fetchDetailedGitHubStats } from '@/lib/github-graphql-enhanced'
 
 // Force dynamic rendering for this API route
 export const dynamic = 'force-dynamic'
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
 
 export async function POST(request: NextRequest) {
     try {
@@ -16,15 +13,8 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'Missing parameters' }, { status: 400 })
         }
 
-        // Check if we have proper environment variables
-        if (!supabaseUrl || !serviceRoleKey || supabaseUrl.includes('placeholder')) {
-            return NextResponse.json({
-                success: true,
-                message: 'Demo mode - sync skipped'
-            })
-        }
-
-        const supabase = createClient(supabaseUrl, serviceRoleKey)
+        // Use admin client for server-side operations
+        const supabase = supabaseAdmin
 
         try {
             // Dynamically import GitHub manager to avoid build-time issues
