@@ -71,7 +71,7 @@ NEXTAUTH_URL=http://localhost:3000
 NEXTAUTH_SECRET=your_nextauth_secret
 ```
 
-### 3. Database Setup
+### 3. Database Setup 
 
 1. Create a new Supabase project
 2. Run the database migration:
