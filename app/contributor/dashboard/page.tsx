@@ -22,9 +22,10 @@ const mockProfile = {
 }
 
 export default function ContributorDashboard() {
-  const { user, profile, loading } = useAuth()
+  const { user, profile, loading, refreshProfile } = useAuth()
   const router = useRouter()
   const [displayProfile, setDisplayProfile] = useState(mockProfile)
+  const [syncCompleted, setSyncCompleted] = useState(false)
 
   useEffect(() => {
     // Redirect to signin if not authenticated (only when loading is complete)
@@ -34,7 +35,7 @@ export default function ContributorDashboard() {
     }
 
     // Don't process profile data while still loading
-    if (loading) return
+    if (loading || !user) return
 
     // Create user in database if doesn't exist
     const ensureUserExists = async () => {
@@ -73,9 +74,10 @@ export default function ContributorDashboard() {
 
     // Auto-sync GitHub data if this is a new user or data is stale
     const syncGitHubData = async () => {
-      if (!user?.id || !user?.user_metadata?.user_name) return
+      if (!user?.id || !user?.user_metadata?.user_name || syncCompleted) return
 
       try {
+        console.log('Syncing GitHub data for:', user.user_metadata.user_name)
         const response = await fetch('/api/user/sync', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -88,55 +90,53 @@ export default function ContributorDashboard() {
         if (response.ok) {
           const data = await response.json()
           console.log('GitHub sync completed:', data)
-          // Optionally reload the profile or update local state
+
+          // Mark sync as completed
+          setSyncCompleted(true)
+
+          // IMPORTANT: Refresh profile to get updated data from database
+          await refreshProfile()
         }
       } catch (error) {
         console.error('Failed to sync GitHub data:', error)
       }
     }
 
-    // Ensure user exists first
-    if (!profile) {
+    // Ensure user exists first, then sync
+    if (!profile || !profile.primary_languages || profile.primary_languages.length === 0) {
       ensureUserExists().then(() => {
         // After creating user, trigger sync
         syncGitHubData()
       })
     }
 
-    // Use real profile if available, otherwise use mock data with real GitHub info
+    // Use real profile if available
     if (profile && profile.github_username) {
-      // Safely map profile data to display profile format
+      console.log('Using real profile data:', profile)
       setDisplayProfile({
-        ...mockProfile,
-        name: profile.name || user?.user_metadata?.full_name || mockProfile.name,
+        name: profile.name || user.user_metadata?.full_name || 'GitHub User',
         github_username: profile.github_username,
-        avatar_url: profile.avatar_url || user?.user_metadata?.avatar_url || mockProfile.avatar_url,
-        // Use real data from database if available, otherwise fallback to mock
-        level: profile.level || mockProfile.level,
-        total_xp: profile.total_xp || mockProfile.total_xp,
-        total_prs: profile.total_prs || mockProfile.total_prs,
-        total_issues: profile.total_issues || mockProfile.total_issues,
-        current_streak: profile.current_streak || mockProfile.current_streak,
-        best_streak: profile.best_streak || mockProfile.best_streak,
-        skill_level: profile.skill_level || mockProfile.skill_level,
-        primary_languages: profile.primary_languages || mockProfile.primary_languages,
-        frameworks: profile.frameworks || mockProfile.frameworks
+        avatar_url: profile.avatar_url || user.user_metadata?.avatar_url || mockProfile.avatar_url,
+        level: profile.level || 1,
+        total_xp: profile.total_xp || 0,
+        total_prs: profile.total_prs || 0,
+        total_issues: profile.total_issues || 0,
+        current_streak: profile.current_streak || 0,
+        best_streak: profile.best_streak || 0,
+        skill_level: profile.skill_level || 'BEGINNER',
+        primary_languages: profile.primary_languages || [],
+        frameworks: profile.frameworks || []
       })
-
-      // Trigger sync if data seems to be missing
-      if (!profile.primary_languages || profile.primary_languages.length === 0) {
-        syncGitHubData()
-      }
     } else if (user?.user_metadata) {
-      // Use GitHub user metadata when profile is not available
+      // Show loading state while syncing
       setDisplayProfile({
         ...mockProfile,
-        name: user.user_metadata.full_name || user.user_metadata.name || mockProfile.name,
-        github_username: user.user_metadata.user_name || mockProfile.github_username,
+        name: user.user_metadata.full_name || user.user_metadata.name || 'GitHub User',
+        github_username: user.user_metadata.user_name || '',
         avatar_url: user.user_metadata.avatar_url || mockProfile.avatar_url
       })
     }
-  }, [user, profile, loading, router])
+  }, [user, profile, loading, router, syncCompleted, refreshProfile])
 
   if (loading) {
     return (
