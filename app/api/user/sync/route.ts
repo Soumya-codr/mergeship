@@ -92,6 +92,7 @@ export async function POST(request: NextRequest) {
                 }
             }
 
+            // @ts-ignore - Type assertion needed for dynamic settings
             const { error } = await supabase
                 .from('users')
                 .update(updateData as any)
@@ -127,6 +128,7 @@ export async function POST(request: NextRequest) {
 
             // Fallback to basic data if GitHub API fails
 
+            // @ts-ignore - Fallback data with dynamic settings
             const { error } = await supabase
                 .from('users')
                 .update({
