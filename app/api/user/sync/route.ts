@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { fetchGitHubStats } from '@/lib/github-graphql'
+import { fetchGitHubStats, fetchDetailedGitHubStats } from '@/lib/github-graphql-enhanced'
 
 // Force dynamic rendering for this API route
 export const dynamic = 'force-dynamic'
@@ -10,7 +10,7 @@ const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
 
 export async function POST(request: NextRequest) {
     try {
-        const { userId, username, accessToken } = await request.json()
+        const { userId, username, accessToken, mode = 'basic' } = await request.json()
 
         if (!userId || !username) {
             return NextResponse.json({ error: 'Missing parameters' }, { status: 400 })
@@ -34,19 +34,36 @@ export async function POST(request: NextRequest) {
             const githubManager = new GitHubAppManager()
             const profileAnalysis = await githubManager.analyzeGitHubProfile(username)
 
-            // Fetch contribution stats (GraphQL API) - only if access token provided
-            let contributionStats = {
+            // Fetch contribution stats (GraphQL API) - supports basic and detailed modes
+            let contributionStats: any = {
                 totalPRs: 0,
                 totalIssues: 0,
                 currentStreak: 0,
                 bestStreak: 0
             }
+            let detailedStats: any = null
 
             if (accessToken) {
                 try {
-                    console.log('Fetching GitHub stats via GraphQL for:', username)
-                    contributionStats = await fetchGitHubStats(username, accessToken)
-                    console.log('GraphQL stats:', contributionStats)
+                    console.log(`Fetching GitHub stats via GraphQL (${mode} mode) for:`, username)
+
+                    if (mode === 'detailed') {
+                        // Fetch detailed stats with progress tracking
+                        detailedStats = await fetchDetailedGitHubStats(username, accessToken, (progress) => {
+                            console.log(`Progress: ${progress.stage} - ${progress.percentage}% - ${progress.message}`)
+                        })
+                        contributionStats = {
+                            totalPRs: detailedStats.totalPRs,
+                            totalIssues: detailedStats.totalIssues,
+                            currentStreak: detailedStats.currentStreak,
+                            bestStreak: detailedStats.bestStreak
+                        }
+                        console.log('Detailed GraphQL stats:', detailedStats)
+                    } else {
+                        // Fetch basic stats
+                        contributionStats = await fetchGitHubStats(username, accessToken)
+                        console.log('Basic GraphQL stats:', contributionStats)
+                    }
                 } catch (graphqlError) {
                     console.error('GraphQL fetch error (continuing with zeros):', graphqlError)
                     // Continue with zeros - not critical
@@ -56,24 +73,38 @@ export async function POST(request: NextRequest) {
             }
 
             // Update database with combined data
+            const updateData: any = {
+                skill_level: profileAnalysis.skillLevel,
+                primary_languages: profileAnalysis.primaryLanguages,
+                frameworks: profileAnalysis.frameworks,
+                total_xp: Math.max(100, profileAnalysis.stats.totalStars * 10),
+                total_prs: contributionStats.totalPRs || 0,
+                total_issues: contributionStats.totalIssues || 0,
+                current_streak: contributionStats.currentStreak || 0,
+                best_streak: contributionStats.bestStreak || 0,
+                experience_areas: profileAnalysis.primaryLanguages.map((lang: string) => lang.toLowerCase()),
+                settings: {
+                    last_analyzed: new Date().toISOString(),
+                    sync_method: accessToken ? (mode === 'detailed' ? 'rest_and_graphql_detailed' : 'rest_and_graphql_basic') : 'rest_only',
+                    github_stats: profileAnalysis.stats
+                }
+            }
+
+            // Add detailed stats if available
+            if (detailedStats) {
+                updateData.settings = {
+                    ...updateData.settings,
+                    detailed_stats: {
+                        contributionsByRepo: detailedStats.contributionsByRepo,
+                        recentActivity: detailedStats.recentActivity,
+                        advancedProfile: detailedStats.advancedProfile
+                    }
+                }
+            }
+
             const { error } = await supabase
                 .from('users')
-                .update({
-                    skill_level: profileAnalysis.skillLevel,
-                    primary_languages: profileAnalysis.primaryLanguages,
-                    frameworks: profileAnalysis.frameworks,
-                    total_xp: Math.max(100, profileAnalysis.stats.totalStars * 10), // XP based on stars
-                    total_prs: contributionStats.totalPRs,
-                    total_issues: contributionStats.totalIssues,
-                    current_streak: contributionStats.currentStreak,
-                    best_streak: contributionStats.bestStreak,
-                    experience_areas: profileAnalysis.primaryLanguages.map((lang: string) => lang.toLowerCase()),
-                    settings: {
-                        last_analyzed: new Date().toISOString(),
-                        sync_method: accessToken ? 'rest_and_graphql' : 'rest_only',
-                        github_stats: profileAnalysis.stats
-                    }
-                })
+                .update(updateData)
                 .eq('id', userId)
 
             if (error) {
@@ -88,7 +119,8 @@ export async function POST(request: NextRequest) {
                     primaryLanguages: profileAnalysis.primaryLanguages,
                     frameworks: profileAnalysis.frameworks,
                     stats: profileAnalysis.stats,
-                    contributions: contributionStats
+                    contributions: contributionStats,
+                    ...(detailedStats && { detailedStats })
                 }
             })
 
