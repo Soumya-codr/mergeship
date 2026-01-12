@@ -9,59 +9,90 @@ export default function AuthCallback() {
     const [error, setError] = useState('')
 
     useEffect(() => {
-        // Listen for auth state changes
-        const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-            console.log('Auth event:', event, session)
+        let timeoutId: NodeJS.Timeout
+        let processed = false
 
-            if (event === 'SIGNED_IN' && session?.user) {
+        // Fallback timeout after 5 seconds
+        timeoutId = setTimeout(() => {
+            if (!processed) {
+                console.log('Timeout reached, checking session manually...')
+                checkSessionAndRedirect()
+            }
+        }, 5000)
+
+        const checkSessionAndRedirect = async () => {
+            if (processed) return
+            processed = true
+
+            try {
+                const { data: { session }, error: sessionError } = await supabase.auth.getSession()
+
+                console.log('Session check:', session, sessionError)
+
+                if (sessionError) {
+                    throw sessionError
+                }
+
+                if (!session?.user) {
+                    throw new Error('No session found')
+                }
+
                 const user = session.user
 
-                try {
-                    // Create user in database (ignore if already exists)
-                    const { error: dbError } = await (supabase as any)
-                        .from('users')
-                        .upsert({
-                            id: user.id,
-                            github_id: user.user_metadata.provider_id,
-                            github_username: user.user_metadata.user_name,
-                            name: user.user_metadata.full_name || user.user_metadata.name,
-                            email: user.email,
-                            avatar_url: user.user_metadata.avatar_url,
-                            role: 'contributor',
-                            skill_level: 'BEGINNER',
-                            total_xp: 0,
-                            level: 1,
-                            current_streak: 0,
-                            best_streak: 0,
-                            total_prs: 0,
-                            total_issues: 0,
-                            primary_languages: [],
-                            frameworks: [],
-                            experience_areas: []
-                        }, {
-                            onConflict: 'id',
-                            ignoreDuplicates: false
-                        })
+                // Create/update user in database
+                const { error: dbError } = await (supabase as any)
+                    .from('users')
+                    .upsert({
+                        id: user.id,
+                        github_id: user.user_metadata.provider_id,
+                        github_username: user.user_metadata.user_name,
+                        name: user.user_metadata.full_name || user.user_metadata.name,
+                        email: user.email,
+                        avatar_url: user.user_metadata.avatar_url,
+                        role: 'contributor',
+                        skill_level: 'BEGINNER',
+                        total_xp: 0,
+                        level: 1,
+                        current_streak: 0,
+                        best_streak: 0,
+                        total_prs: 0,
+                        total_issues: 0,
+                        primary_languages: [],
+                        frameworks: [],
+                        experience_areas: []
+                    }, {
+                        onConflict: 'id'
+                    })
 
-                    if (dbError) {
-                        console.error('Database error:', dbError)
-                        // Continue anyway - user might already exist
-                    }
-
-                    // Redirect to dashboard
-                    console.log('Redirecting to dashboard...')
-                    router.replace('/contributor/dashboard')
-                } catch (err) {
-                    console.error('Error creating user:', err)
-                    setError('Failed to setup account')
+                if (dbError) {
+                    console.error('Database error:', dbError)
+                    // Continue anyway - might be duplicate
                 }
-            } else if (event === 'SIGNED_OUT') {
-                router.replace('/auth/signin')
+
+                console.log('Redirecting to dashboard...')
+                router.replace('/contributor/dashboard')
+            } catch (err: any) {
+                console.error('Callback error:', err)
+                setError(err.message || 'Authentication failed')
+                setTimeout(() => {
+                    router.replace('/auth/signin')
+                }, 3000)
+            }
+        }
+
+        // Listen for auth state changes
+        const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+            console.log('Auth event:', event)
+
+            if (event === 'SIGNED_IN' && session?.user && !processed) {
+                clearTimeout(timeoutId)
+                await checkSessionAndRedirect()
             }
         })
 
-        // Cleanup subscription
+        // Cleanup
         return () => {
+            clearTimeout(timeoutId)
             subscription.unsubscribe()
         }
     }, [router])
@@ -70,13 +101,8 @@ export default function AuthCallback() {
         return (
             <div className="min-h-screen flex items-center justify-center bg-gray-950">
                 <div className="text-center">
-                    <p className="text-red-400 mb-4">{error}</p>
-                    <button
-                        onClick={() => router.push('/auth/signin')}
-                        className="text-blue-400 hover:underline"
-                    >
-                        Back to signin
-                    </button>
+                    <p className="text-red-400 mb-4">Error: {error}</p>
+                    <p className="text-gray-400 text-sm">Redirecting to signin...</p>
                 </div>
             </div>
         )
@@ -87,7 +113,7 @@ export default function AuthCallback() {
             <div className="text-center">
                 <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
                 <p className="text-white">Setting up your account...</p>
-                <p className="text-gray-400 text-sm mt-2">This may take a few seconds</p>
+                <p className="text-gray-400 text-sm mt-2">Please wait</p>
             </div>
         </div>
     )
