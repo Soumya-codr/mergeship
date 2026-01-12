@@ -59,8 +59,8 @@ export default function ContributorOnboardingPage() {
       // Update user profile with preferences
       const updateData = {
         skill_level: preferences.skillLevelOverride || profile.skill_level,
-        primary_languages: preferences.interestedLanguages.length > 0 
-          ? preferences.interestedLanguages 
+        primary_languages: preferences.interestedLanguages.length > 0
+          ? preferences.interestedLanguages
           : profile.primary_languages,
         settings: {
           ...profile.settings,
@@ -140,7 +140,7 @@ export default function ContributorOnboardingPage() {
             <span>{Math.round((step / 3) * 100)}% complete</span>
           </div>
           <div className="w-full bg-gray-800 rounded-full h-2">
-            <div 
+            <div
               className="bg-gradient-to-r from-blue-500 to-purple-500 h-2 rounded-full transition-all duration-300"
               style={{ width: `${(step / 3) * 100}%` }}
             />
@@ -157,7 +157,7 @@ export default function ContributorOnboardingPage() {
             <h2 className="text-xl font-semibold text-white mb-6">
               📊 Your GitHub Profile Analysis
             </h2>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <h3 className="font-medium text-white mb-3">Detected Skills</h3>
@@ -169,7 +169,7 @@ export default function ContributorOnboardingPage() {
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-gray-400">Primary Languages</span>
                     <div className="flex gap-1">
-                      {profile.primary_languages.slice(0, 3).map(lang => (
+                      {(profile.primary_languages || []).slice(0, 3).map(lang => (
                         <span key={lang} className="px-2 py-1 bg-green-500/20 text-green-300 rounded-full text-xs border border-green-500/30">{lang}</span>
                       ))}
                     </div>
@@ -177,7 +177,7 @@ export default function ContributorOnboardingPage() {
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-gray-400">Frameworks</span>
                     <div className="flex gap-1">
-                      {profile.frameworks.slice(0, 2).map(framework => (
+                      {(profile.frameworks || []).slice(0, 2).map(framework => (
                         <span key={framework} className="px-2 py-1 bg-yellow-500/20 text-yellow-300 rounded-full text-xs border border-yellow-500/30">{framework}</span>
                       ))}
                     </div>
@@ -194,7 +194,7 @@ export default function ContributorOnboardingPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-green-400">✓</span>
-                    <span>{profile.primary_languages[0]} projects</span>
+                    <span>{profile.primary_languages?.[0] || 'Your language'} projects</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-green-400">✓</span>
@@ -254,11 +254,10 @@ export default function ContributorOnboardingPage() {
                     <button
                       key={lang}
                       onClick={() => handleLanguageToggle(lang)}
-                      className={`p-2 rounded-lg text-sm font-medium transition-colors ${
-                        preferences.interestedLanguages.includes(lang)
+                      className={`p-2 rounded-lg text-sm font-medium transition-colors ${preferences.interestedLanguages.includes(lang)
                           ? 'bg-blue-500/20 text-blue-300 border-2 border-blue-500/30'
                           : 'bg-gray-800 text-gray-300 border-2 border-transparent hover:bg-gray-700'
-                      }`}
+                        }`}
                     >
                       {lang}
                     </button>
@@ -281,11 +280,10 @@ export default function ContributorOnboardingPage() {
                     <button
                       key={goal}
                       onClick={() => handleGoalToggle(goal)}
-                      className={`p-3 rounded-lg text-sm font-medium text-left transition-colors ${
-                        preferences.contributionGoals.includes(goal)
+                      className={`p-3 rounded-lg text-sm font-medium text-left transition-colors ${preferences.contributionGoals.includes(goal)
                           ? 'bg-blue-500/20 text-blue-300 border-2 border-blue-500/30'
                           : 'bg-gray-800 text-gray-300 border-2 border-transparent hover:bg-gray-700'
-                      }`}
+                        }`}
                     >
                       {goal}
                     </button>
@@ -350,8 +348,8 @@ export default function ContributorOnboardingPage() {
                   <div>
                     <span className="text-gray-400">Languages:</span>
                     <span className="ml-2 text-white">
-                      {(preferences.interestedLanguages.length > 0 
-                        ? preferences.interestedLanguages 
+                      {(preferences.interestedLanguages.length > 0
+                        ? preferences.interestedLanguages
                         : profile.primary_languages
                       ).slice(0, 3).join(', ')}
                     </span>
