@@ -33,7 +33,7 @@ export default function AuthCallback() {
 
                 // Create user if doesn't exist
                 if (!existingUser) {
-                    const { error: insertError } = await supabase
+                    const { error: insertError } = await (supabase as any)
                         .from('users')
                         .insert({
                             id: user.id,
