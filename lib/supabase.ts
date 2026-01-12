@@ -1,4 +1,3 @@
-```typescript
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { Database } from '@/types/database'
 
@@ -29,4 +28,3 @@ export const supabase = (() => {
 // Server-side client with service role key
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp3aWlkcWtmdG5ka3Rhc2FsYndjIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2ODE0MDAwOCwiZXhwIjoyMDgzNzE2MDA4fQ.AQiUpOpslQdYDKqlTNIDUTYVqz3p6_3sfiUdAdVjvXc'
 export const supabaseAdmin = createSupabaseClient<Database>(supabaseUrl, serviceRoleKey)
-```
