@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
 
             // Fetch real GitHub profile data (REST API)
             const githubManager = new GitHubAppManager()
-            const profileAnalysis = await githubManager.analyzeGitHubProfile(username)
+            const profileAnalysis = await githubManager.analyzeGitHubProfile(username, accessToken)
 
             // Fetch contribution stats (GraphQL API) - supports basic and detailed modes
             let contributionStats: any = {
