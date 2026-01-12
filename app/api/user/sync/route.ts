@@ -125,8 +125,17 @@ export async function POST(request: NextRequest) {
             })
 
         } catch (githubError: any) {
+            // Log detailed error information
+            console.error('=== GitHub API Failure ===')
+            console.error('Error name:', githubError.name)
+            console.error('Error message:', githubError.message)
+            console.error('Error stack:', githubError.stack)
+            console.error('Full error:', JSON.stringify(githubError, null, 2))
+            console.error('Access token present:', !!accessToken)
+            console.error('Username:', username)
+            console.error('========================')
+
             // Fallback to basic data if GitHub API fails
-            console.error('GitHub analysis error:', githubError)
 
             const { error } = await supabase
                 .from('users')
