@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { fetchGitHubStats } from '@/lib/github-graphql'
 
 // Force dynamic rendering for this API route
 export const dynamic = 'force-dynamic'
@@ -9,7 +10,7 @@ const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || ''
 
 export async function POST(request: NextRequest) {
     try {
-        const { userId, username } = await request.json()
+        const { userId, username, accessToken } = await request.json()
 
         if (!userId || !username) {
             return NextResponse.json({ error: 'Missing parameters' }, { status: 400 })
@@ -29,11 +30,32 @@ export async function POST(request: NextRequest) {
             // Dynamically import GitHub manager to avoid build-time issues
             const { GitHubAppManager } = await import('@/lib/github')
 
-            // Fetch real GitHub profile data
+            // Fetch real GitHub profile data (REST API)
             const githubManager = new GitHubAppManager()
             const profileAnalysis = await githubManager.analyzeGitHubProfile(username)
 
-            // Update database with real GitHub data
+            // Fetch contribution stats (GraphQL API) - only if access token provided
+            let contributionStats = {
+                totalPRs: 0,
+                totalIssues: 0,
+                currentStreak: 0,
+                bestStreak: 0
+            }
+
+            if (accessToken) {
+                try {
+                    console.log('Fetching GitHub stats via GraphQL for:', username)
+                    contributionStats = await fetchGitHubStats(username, accessToken)
+                    console.log('GraphQL stats:', contributionStats)
+                } catch (graphqlError) {
+                    console.error('GraphQL fetch error (continuing with zeros):', graphqlError)
+                    // Continue with zeros - not critical
+                }
+            } else {
+                console.warn('No access token provided - skipping GraphQL stats')
+            }
+
+            // Update database with combined data
             const { error } = await supabase
                 .from('users')
                 .update({
@@ -41,10 +63,14 @@ export async function POST(request: NextRequest) {
                     primary_languages: profileAnalysis.primaryLanguages,
                     frameworks: profileAnalysis.frameworks,
                     total_xp: Math.max(100, profileAnalysis.stats.totalStars * 10), // XP based on stars
+                    total_prs: contributionStats.totalPRs,
+                    total_issues: contributionStats.totalIssues,
+                    current_streak: contributionStats.currentStreak,
+                    best_streak: contributionStats.bestStreak,
                     experience_areas: profileAnalysis.primaryLanguages.map((lang: string) => lang.toLowerCase()),
                     settings: {
                         last_analyzed: new Date().toISOString(),
-                        sync_method: 'github_api',
+                        sync_method: accessToken ? 'rest_and_graphql' : 'rest_only',
                         github_stats: profileAnalysis.stats
                     }
                 })
@@ -61,7 +87,8 @@ export async function POST(request: NextRequest) {
                     skillLevel: profileAnalysis.skillLevel,
                     primaryLanguages: profileAnalysis.primaryLanguages,
                     frameworks: profileAnalysis.frameworks,
-                    stats: profileAnalysis.stats
+                    stats: profileAnalysis.stats,
+                    contributions: contributionStats
                 }
             })
 

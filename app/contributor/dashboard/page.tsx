@@ -78,12 +78,22 @@ export default function ContributorDashboard() {
 
       try {
         console.log('Syncing GitHub data for:', user.user_metadata.user_name)
+
+        // Get GitHub access token from session
+        const { data: { session } } = await supabase.auth.getSession()
+        const accessToken = session?.provider_token // GitHub OAuth token
+
+        if (!accessToken) {
+          console.warn('No GitHub access token found - limited data will be fetched')
+        }
+
         const response = await fetch('/api/user/sync', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             userId: user.id,
-            username: user.user_metadata.user_name
+            username: user.user_metadata.user_name,
+            accessToken // Pass token for GraphQL queries
           })
         })
 
