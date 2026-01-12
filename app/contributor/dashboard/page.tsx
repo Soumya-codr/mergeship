@@ -225,7 +225,7 @@ export default function ContributorDashboard() {
               <p className="text-sm text-gray-400 mb-3">Languages</p>
               <div className="flex flex-wrap gap-2">
                 {(profile?.primary_languages || []).length > 0 ? (
-                  profile.primary_languages.map((lang: string) => (
+                  (profile?.primary_languages || []).map((lang: string) => (
                     <span key={lang} className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-sm">
                       {lang}
                     </span>
@@ -239,7 +239,7 @@ export default function ContributorDashboard() {
               <div className="mt-4">
                 <p className="text-sm text-gray-400 mb-3">Frameworks</p>
                 <div className="flex flex-wrap gap-2">
-                  {profile.frameworks.map((fw: string) => (
+                  {(profile?.frameworks || []).map((fw: string) => (
                     <span key={fw} className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-sm">
                       {fw}
                     </span>
