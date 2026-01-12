@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
             }
 
             // Update database with combined data
-            const updateData: any = {
+            const updateData = {
                 skill_level: profileAnalysis.skillLevel,
                 primary_languages: profileAnalysis.primaryLanguages,
                 frameworks: profileAnalysis.frameworks,
@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
 
             const { error } = await supabase
                 .from('users')
-                .update(updateData)
+                .update(updateData as any)
                 .eq('id', userId)
 
             if (error) {
@@ -140,7 +140,7 @@ export async function POST(request: NextRequest) {
                         sync_method: 'fallback',
                         error: githubError.message
                     }
-                })
+                } as any)
                 .eq('id', userId)
 
             if (error) {
