@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { supabaseAdmin } from '@/lib/supabase'
+import { createClient } from '@supabase/supabase-js'
 import { fetchGitHubStats, fetchDetailedGitHubStats } from '@/lib/github-graphql-enhanced'
 
 // Force dynamic rendering for this API route
@@ -13,8 +13,15 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'Missing parameters' }, { status: 400 })
         }
 
-        // Use admin client for server-side operations
-        const supabase = supabaseAdmin
+        // Create server-side Supabase client (safe in API routes - no localStorage conflict)
+        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+        const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
+        const supabase = createClient(supabaseUrl, serviceRoleKey, {
+            auth: {
+                persistSession: false,
+                autoRefreshToken: false
+            }
+        })
 
         try {
             // Dynamically import GitHub manager to avoid build-time issues
@@ -92,10 +99,9 @@ export async function POST(request: NextRequest) {
                 }
             }
 
-            // @ts-ignore - Type assertion needed for dynamic settings
             const { error } = await supabase
                 .from('users')
-                .update(updateData as any)
+                .update(updateData)
                 .eq('id', userId)
 
             if (error) {
@@ -128,7 +134,6 @@ export async function POST(request: NextRequest) {
 
             // Fallback to basic data if GitHub API fails
 
-            // @ts-ignore - Fallback data with dynamic settings
             const { error } = await supabase
                 .from('users')
                 .update({
@@ -142,7 +147,7 @@ export async function POST(request: NextRequest) {
                         sync_method: 'fallback',
                         error: githubError.message
                     }
-                } as any)
+                })
                 .eq('id', userId)
 
             if (error) {
