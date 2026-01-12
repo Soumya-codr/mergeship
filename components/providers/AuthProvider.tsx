@@ -45,60 +45,58 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true) // Start with TRUE - we're checking auth
 
   useEffect(() => {
-    console.log('[AuthProvider] Initializing...')
-    setLoading(true)
+    let mounted = true
 
-    // Check current session
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      console.log('[AuthProvider] Initial session check:', session?.user?.email || 'No session')
-      setUser(session?.user ?? null)
+    const getProfile = async (userId: string) => {
+      try {
+        const { data } = await supabase
+          .from('users')
+          .select('*')
+          .eq('id', userId)
+          .single()
 
-      // Fetch profile if user exists
+        if (mounted) setProfile(data)
+      } catch (error) {
+        console.error('Error fetching profile:', error)
+      }
+    }
+
+    // 1. Fast initial check with getSession
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!mounted) return
+
       if (session?.user) {
-        try {
-          const { data: profileData } = await supabase
-            .from('users')
-            .select('*')
-            .eq('id', session.user.id)
-            .single()
-
-          console.log('[AuthProvider] Profile loaded:', profileData?.github_username)
-          setProfile(profileData)
-        } catch (error) {
-          console.error('[AuthProvider] Profile fetch error:', error)
-          setProfile(null)
-        }
+        setUser(session.user)
+        // Fire and forget profile fetch - don't block UI
+        getProfile(session.user.id)
       }
 
-      // Finish loading
+      // We have a definitive result from storage, stop loading
       setLoading(false)
     })
 
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log('[AuthProvider] Auth state changed:', event, session?.user?.email)
+    // 2. Listen for changes (catches sign-in, sign-out, token refresh)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted) return
 
+      console.log('[AuthProvider] Event:', event)
       setUser(session?.user ?? null)
 
       if (session?.user) {
-        // Fetch profile on sign in
-        try {
-          const { data: profileData } = await supabase
-            .from('users')
-            .select('*')
-            .eq('id', session.user.id)
-            .single()
-
-          setProfile(profileData)
-        } catch (error) {
-          console.error('[AuthProvider] Profile fetch error on auth change:', error)
+        if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
+          // Fire and forget
+          getProfile(session.user.id)
         }
       } else {
         setProfile(null)
       }
+
+      // Ensure loading is false (redundant but safe)
+      setLoading(false)
     })
 
     return () => {
+      mounted = false
       subscription.unsubscribe()
     }
   }, [])
