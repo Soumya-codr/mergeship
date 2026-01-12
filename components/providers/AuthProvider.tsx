@@ -19,6 +19,7 @@ interface UserProfile {
   best_streak?: number
   primary_languages?: string[]
   frameworks?: string[]
+  settings?: any
 }
 
 interface AuthContextType {
