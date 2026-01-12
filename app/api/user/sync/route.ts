@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
 
             // Add detailed stats if available
             if (detailedStats) {
-                updateData.settings = {
+                (updateData.settings as any) = {
                     ...updateData.settings,
                     detailed_stats: {
                         contributionsByRepo: detailedStats.contributionsByRepo,
