@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
             }
 
             // Update database with combined data
-            const updateData: any = {
+            const updateData = {
                 skill_level: profileAnalysis.skillLevel,
                 primary_languages: profileAnalysis.primaryLanguages,
                 frameworks: profileAnalysis.frameworks,
