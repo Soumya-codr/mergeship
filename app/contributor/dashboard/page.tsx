@@ -2,135 +2,313 @@
 
 import { useAuth } from '@/components/providers/AuthProvider'
 import { useRouter } from 'next/navigation'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { supabase } from '@/lib/supabase'
+import { motion } from 'framer-motion'
+import Image from 'next/image'
 
 export default function ContributorDashboard() {
-  const { user, profile, loading } = useAuth()
+  const { user, profile, loading, refreshProfile } = useAuth()
   const router = useRouter()
+  const [syncing, setSyncing] = useState(false)
+  const [syncMode, setSyncMode] = useState<'basic' | 'detailed'>('basic')
+  const [progress, setProgress] = useState(0)
+  const [loadingText, setLoadingText] = useState('')
 
+  // Don't redirect while still checking auth
   useEffect(() => {
-    if (!loading && !user) {
+    // Only redirect if we're sure user is not authenticated
+    // Don't redirect during loading phase
+    if (loading) return
+
+    if (!user) {
+      console.log('No user found, redirecting to signin')
       router.push('/auth/signin')
+    } else {
+      console.log('User authenticated:', user.email)
     }
   }, [user, loading, router])
 
+  const syncGitHubData = async (mode: 'basic' | 'detailed' = 'basic') => {
+    if (!user?.id || !user?.user_metadata?.user_name || syncing) return
+
+    setSyncing(true)
+    setSyncMode(mode)
+    setProgress(10)
+    setLoadingText('Connecting to GitHub...')
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      const accessToken = session?.provider_token
+
+      setProgress(30)
+      setLoadingText(mode === 'detailed' ? 'Fetching detailed stats...' : 'Fetching data...')
+
+      const response = await fetch('/api/user/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: user.id,
+          username: user.user_metadata.user_name,
+          accessToken,
+          mode
+        })
+      })
+
+      setProgress(70)
+      const data = await response.json()
+
+      if (data.success) {
+        setProgress(90)
+        setLoadingText('Refreshing profile...')
+        await refreshProfile()
+        setProgress(100)
+        setLoadingText('Complete!')
+      }
+    } catch (error) {
+      console.error('Sync failed:', error)
+    } finally {
+      setTimeout(() => {
+        setSyncing(false)
+        setProgress(0)
+      }, 1000)
+    }
+  }
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+      <div className="min-h-screen flex items-center justify-center bg-black">
+        <div className="hero-bg" />
+        <motion.div
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="text-center"
+        >
+          <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-blue-500 mx-auto mb-4"></div>
+          <p className="text-gray-400">Loading your dashboard...</p>
+        </motion.div>
       </div>
     )
   }
 
-  if (!user || !profile) {
-    return null
-  }
+  const displayName = profile?.name || user?.user_metadata?.full_name || 'Developer'
+  const displayUsername = profile?.github_username || user?.user_metadata?.user_name || 'user'
+  const displayAvatar = profile?.avatar_url || user?.user_metadata?.avatar_url
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">
-            Welcome back, {profile.name || profile.github_username}! 🎉
-          </h1>
-          <p className="text-gray-600 mt-2">
-            Ready to make some amazing contributions today?
-          </p>
+    <div className="min-h-screen bg-black text-white">
+      <div className="hero-bg" />
+
+      {/* Header */}
+      <header className="sticky top-0 z-50 backdrop-blur-md bg-black/50 border-b border-white/10">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+          <h1 className="text-2xl font-bold accent-text">MergeShip</h1>
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => syncGitHubData('basic')}
+              disabled={syncing}
+              className="btn-secondary text-sm px-4 py-2"
+            >
+              {syncing && syncMode === 'basic' ? 'Syncing...' : 'Quick Sync'}
+            </button>
+            <button
+              onClick={() => syncGitHubData('detailed')}
+              disabled={syncing}
+              className="btn-premium text-sm px-4 py-2"
+            >
+              {syncing && syncMode === 'detailed' ? 'Syncing...' : 'Detailed Sync'}
+            </button>
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+              {displayAvatar ? (
+                <Image src={displayAvatar} alt="Avatar" width={40} height={40} className="rounded-full" />
+              ) : (
+                <span className="text-sm font-bold">{displayName[0]}</span>
+              )}
+            </div>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          {/* Level Card */}
-          <div className="card">
-            <div className="text-center">
-              <div className="h-16 w-16 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full mx-auto mb-4 flex items-center justify-center text-white font-bold text-xl">
-                {profile.level}
-              </div>
-              <h3 className="text-lg font-semibold text-gray-900">Level {profile.level}</h3>
-              <p className="text-sm text-gray-600">{profile.total_xp} XP</p>
-              <div className="mt-3 w-full bg-gray-200 rounded-full h-2">
-                <div 
-                  className="bg-gradient-to-r from-blue-500 to-purple-500 h-2 rounded-full" 
-                  style={{ width: '75%' }} 
-                />
-              </div>
-              <p className="text-xs text-gray-500 mt-1">75% to next level</p>
-            </div>
+        {/* Progress Bar */}
+        {syncing && (
+          <div className="h-1 bg-black/50">
+            <motion.div
+              className="h-full bg-gradient-to-r from-blue-500 to-purple-600"
+              initial={{ width: 0 }}
+              animate={{ width: `${progress}%` }}
+              transition={{ duration: 0.3 }}
+            />
           </div>
+        )}
+      </header>
 
-          {/* Stats Card */}
-          <div className="card">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Your Stats</h3>
-            <div className="space-y-3">
-              <div className="flex justify-between">
-                <span className="text-gray-600">Total PRs:</span>
-                <span className="font-medium">{profile.total_prs}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Issues Resolved:</span>
-                <span className="font-medium">{profile.total_issues}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Current Streak:</span>
-                <span className="font-medium">{profile.current_streak} days 🔥</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Best Streak:</span>
-                <span className="font-medium">{profile.best_streak} days</span>
-              </div>
-            </div>
-          </div>
+      <main className="max-w-7xl mx-auto px-6 py-12">
+        {/* Welcome Section */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-12"
+        >
+          <div className="hero-badge mb-4">CONTRIBUTOR DASHBOARD</div>
+          <h2 className="text-5xl md:text-7xl font-bold mb-4">
+            Welcome back, <span className="accent-text">{displayName.split(' ')[0]}</span>!
+          </h2>
+          <p className="text-gray-400 text-lg">
+            @{displayUsername} • Ready to make some amazing contributions today?
+          </p>
+          {syncing && (
+            <p className="text-blue-400 text-sm mt-2">{loadingText}</p>
+          )}
+        </motion.div>
 
-          {/* Skills Card */}
-          <div className="card">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Your Skills</h3>
-            <div className="space-y-3">
-              <div>
-                <span className="text-gray-600">Skill Level:</span>
-                <span className="ml-2 badge badge-primary">{profile.skill_level}</span>
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+          {[
+            { label: 'Level', value: profile?.level || 1, icon: '🎯', color: 'from-blue-500 to-cyan-500' },
+            { label: 'Total XP', value: profile?.total_xp || 100, icon: '⚡', color: 'from-purple-500 to-pink-500' },
+            { label: 'Total PRs', value: profile?.total_prs || 0, icon: '🔀', color: 'from-green-500 to-emerald-500' },
+            { label: 'Issues', value: profile?.total_issues || 0, icon: '🐛', color: 'from-orange-500 to-red-500' }
+          ].map((stat, i) => (
+            <motion.div
+              key={stat.label}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.1 }}
+              className="glass-card p-6"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <span className="text-4xl">{stat.icon}</span>
+                <div className={`w-2 h-2 rounded-full bg-gradient-to-r ${stat.color}`} />
               </div>
+              <h3 className="text-gray-400 text-sm mb-1">{stat.label}</h3>
+              <p className="text-3xl font-bold">{stat.value.toLocaleString()}</p>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Streaks & Skills */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-12">
+          {/* Streaks */}
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="glass-card p-8"
+          >
+            <h3 className="text-2xl font-bold mb-6">Contribution Streaks 🔥</h3>
+            <div className="space-y-4">
               <div>
-                <span className="text-gray-600">Languages:</span>
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {profile.primary_languages.slice(0, 3).map(lang => (
-                    <span key={lang} className="badge badge-success text-xs">{lang}</span>
-                  ))}
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-gray-400">Current Streak</span>
+                  <span className="text-2xl font-bold accent-text">{profile?.current_streak || 0} days</span>
+                </div>
+                <div className="w-full bg-gray-800 rounded-full h-2">
+                  <div
+                    className="bg-gradient-to-r from-orange-500 to-red-500 h-2 rounded-full"
+                    style={{ width: `${Math.min((profile?.current_streak || 0) / (profile?.best_streak || 1) * 100, 100)}%` }}
+                  />
                 </div>
               </div>
               <div>
-                <span className="text-gray-600">Frameworks:</span>
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {profile.frameworks.slice(0, 2).map(framework => (
-                    <span key={framework} className="badge badge-warning text-xs">{framework}</span>
-                  ))}
+                <div className="flex justify-between items-center mb-2">
+                  <span className="text-gray-400">Best Streak</span>
+                  <span className="text-xl font-bold">{profile?.best_streak || 0} days</span>
                 </div>
               </div>
             </div>
-          </div>
+          </motion.div>
+
+          {/* Skills */}
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            className="glass-card p-8"
+          >
+            <h3 className="text-2xl font-bold mb-6">Your Skills 💻</h3>
+            <div className="mb-4">
+              <p className="text-sm text-gray-400 mb-2">Skill Level</p>
+              <div className="inline-block px-4 py-2 rounded-full bg-gradient-to-r from-blue-500/20 to-purple-500/20 border border-blue-500/30">
+                <span className="accent-text font-bold">{profile?.skill_level || 'BEGINNER'}</span>
+              </div>
+            </div>
+            <div>
+              <p className="text-sm text-gray-400 mb-3">Languages</p>
+              <div className="flex flex-wrap gap-2">
+                {(profile?.primary_languages || []).length > 0 ? (
+                  (profile?.primary_languages || []).map((lang: string) => (
+                    <span key={lang} className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-sm">
+                      {lang}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-gray-500 text-sm">Sync to discover your languages</span>
+                )}
+              </div>
+            </div>
+            {(profile?.frameworks || []).length > 0 && (
+              <div className="mt-4">
+                <p className="text-sm text-gray-400 mb-3">Frameworks</p>
+                <div className="flex flex-wrap gap-2">
+                  {(profile?.frameworks || []).map((fw: string) => (
+                    <span key={fw} className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-sm">
+                      {fw}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </motion.div>
         </div>
 
-        {/* Coming Soon Section */}
-        <div className="card text-center">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">🚧 Dashboard Under Construction</h2>
-          <p className="text-gray-600 mb-6">
-            We're building an amazing contributor experience with issue recommendations, 
-            community features, and gamification. Stay tuned!
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-            <div className="p-4 bg-blue-50 rounded-lg">
-              <h3 className="font-semibold text-blue-900">🎯 Smart Matching</h3>
-              <p className="text-blue-700">AI-powered issue recommendations</p>
-            </div>
-            <div className="p-4 bg-green-50 rounded-lg">
-              <h3 className="font-semibold text-green-900">👥 Community</h3>
-              <p className="text-green-700">Skill-based groups and mentorship</p>
-            </div>
-            <div className="p-4 bg-purple-50 rounded-lg">
-              <h3 className="font-semibold text-purple-900">🏆 Achievements</h3>
-              <p className="text-purple-700">Unlock badges and rewards</p>
-            </div>
+        {/* Recent Activity - Placeholder */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="glass-card p-8"
+        >
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="text-2xl font-bold">Recent Activity 📊</h3>
+            <button className="text-blue-400 hover:text-blue-300 text-sm">View All →</button>
           </div>
-        </div>
-      </div>
+          <div className="space-y-4">
+            {[
+              { type: 'PR', repo: 'react/react', title: 'Merged PR #142 in react/react', time: '2 hours ago', icon: '🔀', color: 'from-green-500 to-emerald-500' },
+              { type: 'ISSUE', repo: 'vercel/next.js', title: 'Opened issue #89 in vercel/next.js', time: '1 day ago', icon: '🐛', color: 'from-orange-500 to-red-500' },
+              { type: 'REVIEW', repo: 'facebook/react', title: 'Earned badge: Code Reviewer', time: '3 days ago', icon: '🏆', color: 'from-blue-500 to-cyan-500' }
+            ].map((activity, i) => (
+              <div key={i} className="flex items-center gap-4 p-4 rounded-xl bg-white/5 hover:bg-white/10 transition-all cursor-pointer">
+                <div className={`w-12 h-12 rounded-full bg-gradient-to-r ${activity.color} flex items-center justify-center text-2xl`}>
+                  {activity.icon}
+                </div>
+                <div className="flex-1">
+                  <p className="font-medium">{activity.title}</p>
+                  <p className="text-sm text-gray-400">{activity.repo}</p>
+                </div>
+                <span className="text-sm text-gray-500">{activity.time}</span>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+
+        {/* CTA Section */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mt-12 glass-card p-12 text-center"
+        >
+          <h3 className="text-3xl font-bold mb-4">
+            More Features <span className="accent-text">Coming Soon</span> 🚀
+          </h3>
+          <p className="text-gray-400 mb-8 max-w-2xl mx-auto">
+            We're building an amazing contributor experience with issue recommendations, community features, and advanced gamification. Stay tuned!
+          </p>
+          <button
+            onClick={() => syncGitHubData('detailed')}
+            disabled={syncing}
+            className="btn-premium"
+          >
+            {syncing ? 'Syncing...' : 'Update My Stats'}
+          </button>
+        </motion.div>
+      </main>
     </div>
   )
 }
