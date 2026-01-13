@@ -7,7 +7,7 @@ export class GitHubAppManager {
 
   // analyzeGitHubProfile method starts here
   async analyzeGitHubProfile(username: string, token?: string) {
-    // Use user token if available, otherwise fall back to unauthenticated (or App auth if configured)
+    // Use user token if available, otherwise fall back to unauthenticated
     const octokit = new Octokit(token ? { auth: token } : {})
 
     try {
@@ -132,55 +132,6 @@ export class GitHubAppManager {
     const created = new Date(createdAt)
     const now = new Date()
     return Math.floor((now.getTime() - created.getTime()) / (1000 * 60 * 60 * 24))
-  }
-
-  async createWebhook(installationId: number, owner: string, repo: string, webhookUrl: string) {
-    const octokit = await this.getInstallationOctokit(installationId)
-
-    try {
-      // Check if webhook already exists
-      const { data: hooks } = await octokit.rest.repos.listWebhooks({
-        owner,
-        repo
-      })
-
-      const existingHook = hooks.find((hook: any) =>
-        hook.config.url?.includes('openship.dev')
-      )
-
-      if (existingHook) {
-        return existingHook
-      }
-
-      // Create new webhook
-      const { data: webhook } = await octokit.rest.repos.createWebhook({
-        owner,
-        repo,
-        config: {
-          url: webhookUrl,
-          content_type: 'json',
-          secret: process.env.GITHUB_WEBHOOK_SECRET!,
-          insecure_ssl: '0'
-        },
-        events: [
-          'issues',
-          'issue_comment',
-          'pull_request',
-          'pull_request_review',
-          'pull_request_review_comment',
-          'push',
-          'release',
-          'label',
-          'milestone'
-        ],
-        active: true
-      })
-
-      return webhook
-    } catch (error) {
-      console.error('Error creating webhook:', error)
-      throw error
-    }
   }
 }
 
