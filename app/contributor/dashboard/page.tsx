@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { motion } from 'framer-motion'
 import Image from 'next/image'
+import { ChartBarIcon, BoltIcon, CodeBracketIcon, BugAntIcon, FireIcon, ComputerDesktopIcon } from '@heroicons/react/24/solid'
 
 export default function ContributorDashboard() {
   const { user, profile, loading, refreshProfile } = useAuth()
@@ -162,26 +163,28 @@ export default function ContributorDashboard() {
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-          {[
-            { label: 'Level', value: profile?.level || 1, icon: '🎯', color: 'from-blue-500 to-cyan-500' },
-            { label: 'Total XP', value: profile?.total_xp || 100, icon: '⚡', color: 'from-purple-500 to-pink-500' },
-            { label: 'Total PRs', value: profile?.total_prs || 0, icon: '🔀', color: 'from-green-500 to-emerald-500' },
-            { label: 'Issues', value: profile?.total_issues || 0, icon: '🐛', color: 'from-orange-500 to-red-500' }
+          {
+            { label: 'Level', value: profile?.level || 1, Icon: ChartBarIcon, color: 'from-blue-500 to-cyan-500' },
+            { label: 'Total XP', value: profile?.total_xp || 100, Icon: BoltIcon, color: 'from-purple-500 to-pink-500' },
+            { label: 'Total PRs', value: profile?.total_prs || 0, Icon: CodeBracketIcon, color: 'from-green-500 to-emerald-500' },
+            { label: 'Issues', value: profile?.total_issues || 0, Icon: BugAntIcon, color: 'from-orange-500 to-red-500' }
           ].map((stat, i) => (
-            <motion.div
-              key={stat.label}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1 }}
-              className="glass-card p-6"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-4xl">{stat.icon}</span>
-                <div className={`w-2 h-2 rounded-full bg-gradient-to-r ${stat.color}`} />
+          <motion.div
+            key={stat.label}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.1 }}
+            className="glass-card p-6"
+          >
+            <div className="flex items-center justify-between mb-4">
+              <div className={`p-3 rounded-xl bg-gradient-to-r ${stat.color} bg-opacity-20`}>
+                <stat.Icon className="w-6 h-6 text-white" />
               </div>
-              <h3 className="text-gray-400 text-sm mb-1">{stat.label}</h3>
-              <p className="text-3xl font-bold">{stat.value.toLocaleString()}</p>
-            </motion.div>
+              <div className={`w-2 h-2 rounded-full bg-gradient-to-r ${stat.color}`} />
+            </div>
+            <h3 className="text-gray-400 text-sm mb-1">{stat.label}</h3>
+            <p className="text-3xl font-bold">{stat.value.toLocaleString()}</p>
+          </motion.div>
           ))}
         </div>
 
@@ -193,7 +196,12 @@ export default function ContributorDashboard() {
             animate={{ opacity: 1, x: 0 }}
             className="glass-card p-8"
           >
-            <h3 className="text-2xl font-bold mb-6">Contribution Streaks 🔥</h3>
+            <div className="flex items-center gap-3 mb-6">
+              <div className="p-2 rounded-lg bg-gradient-to-r from-orange-500 to-red-500 bg-opacity-20">
+                <FireIcon className="w-6 h-6 text-orange-400" />
+              </div>
+              <h3 className="text-2xl font-bold">Contribution Streaks</h3>
+            </div>
             <div className="space-y-4">
               <div>
                 <div className="flex justify-between items-center mb-2">
@@ -222,7 +230,12 @@ export default function ContributorDashboard() {
             animate={{ opacity: 1, x: 0 }}
             className="glass-card p-8"
           >
-            <h3 className="text-2xl font-bold mb-6">Your Skills 💻</h3>
+            <div className="flex items-center gap-3 mb-6">
+              <div className="p-2 rounded-lg bg-gradient-to-r from-blue-500 to-purple-500 bg-opacity-20">
+                <ComputerDesktopIcon className="w-6 h-6 text-blue-400" />
+              </div>
+              <h3 className="text-2xl font-bold">Your Skills</h3>
+            </div>
             <div className="mb-4">
               <p className="text-sm text-gray-400 mb-2">Skill Level</p>
               <div className="inline-block px-4 py-2 rounded-full bg-gradient-to-r from-blue-500/20 to-purple-500/20 border border-blue-500/30">
