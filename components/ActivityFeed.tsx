@@ -34,7 +34,7 @@ export default function ActivityFeed({ activities }: ActivityFeedProps) {
     const getActivityIcon = (type: Activity['type']) => {
         switch (type) {
             case 'PULL_REQUEST':
-                return <GitBranchIcon className="w-5 h-5 text-green-400" />
+                return <ArrowPathIcon className="w-5 h-5 text-green-400" />
             case 'ISSUE':
                 return <ChatBubbleLeftIcon className="w-5 h-5 text-orange-400" />
             case 'COMMIT':
