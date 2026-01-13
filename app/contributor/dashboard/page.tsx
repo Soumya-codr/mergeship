@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { motion } from 'framer-motion'
 import Image from 'next/image'
 import { ChartBarIcon, BoltIcon, CodeBracketIcon, BugAntIcon, FireIcon, ComputerDesktopIcon } from '@heroicons/react/24/solid'
+import ActivityFeed from '@/components/ActivityFeed'
 
 export default function ContributorDashboard() {
   const { user, profile, loading, refreshProfile } = useAuth()
