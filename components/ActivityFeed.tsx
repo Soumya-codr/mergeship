@@ -70,6 +70,18 @@ export default function ActivityFeed({ activities }: ActivityFeedProps) {
         if (diffDays < 7) return `${diffDays}d ago`
         return date.toLocaleDateString()
     }
+    const getActivityLabel = (type: Activity['type']) => {
+        switch (type) {
+            case 'PULL_REQUEST':
+                return 'Pull Request'
+            case 'ISSUE':
+                return 'Issue'
+            case 'COMMIT':
+                return 'Commit'
+            case 'REVIEW':
+                return 'Review'
+        }
+    }
 
     return (
         <div className="glass-card p-8">
@@ -90,20 +102,24 @@ export default function ActivityFeed({ activities }: ActivityFeedProps) {
                         className={`block p-4 rounded-xl bg-gradient-to-r ${getActivityColor(activity.type)} border hover:scale-[1.02] transition-transform`}
                     >
                         <div className="flex items-start gap-3">
-                            <div className="mt-1">
+                            <div className="p-2 rounded-lg bg-black/20 mt-1">
                                 {getActivityIcon(activity.type)}
                             </div>
                             <div className="flex-1 min-w-0">
-                                <p className="font-medium text-white truncate">
+                                <div className="flex items-center gap-2 mb-1">
+                                    <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-white/10 border border-white/20">
+                                        {getActivityLabel(activity.type)}
+                                    </span>
+                                    <span className="text-xs text-gray-400">{getRelativeTime(activity.timestamp)}</span>
+                                </div>
+                                <p className="font-medium text-white mb-1">
                                     {activity.title}
                                 </p>
-                                <div className="flex items-center gap-2 mt-1 text-sm text-gray-400">
-                                    <span>{activity.repoName}</span>
-                                    <span>•</span>
-                                    <span>{getRelativeTime(activity.timestamp)}</span>
-                                </div>
+                                <p className="text-sm text-gray-400">
+                                    {activity.repoName}
+                                </p>
                             </div>
-                            <svg className="w-5 h-5 text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg className="w-5 h-5 text-gray-500 flex-shrink-0 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                             </svg>
                         </div>
