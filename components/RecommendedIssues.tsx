@@ -15,29 +15,41 @@ interface Issue {
     assignees: number
 }
 
+interface Activity {
+    repoName: string
+}
+
 interface RecommendedIssuesProps {
     skillLevel?: string
     languages?: string[]
+    recentActivity?: Activity[]
 }
 
-export default function RecommendedIssues({ skillLevel = 'BEGINNER', languages = [] }: RecommendedIssuesProps) {
+export default function RecommendedIssues({ skillLevel = 'BEGINNER', languages = [], recentActivity = [] }: RecommendedIssuesProps) {
     const [issues, setIssues] = useState<Issue[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
 
     useEffect(() => {
         fetchRecommendations()
-    }, [skillLevel, languages])
+    }, [skillLevel, languages, recentActivity])
 
     const fetchRecommendations = async () => {
         setLoading(true)
         setError(null)
 
+        // Extract unique repo names from recent activity
+        const activeRepos = Array.from(new Set(recentActivity.map(a => a.repoName)))
+
         try {
             const response = await fetch('/api/issues/recommendations', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ languages, skillLevel })
+                body: JSON.stringify({
+                    languages,
+                    skillLevel,
+                    activeRepos
+                })
             })
 
             const data = await response.json()
