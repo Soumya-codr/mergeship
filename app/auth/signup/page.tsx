@@ -23,13 +23,13 @@ export default function SignUpPage() {
 
   const handleGitHubSignUp = async () => {
     setLoading(true)
-    
+
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'github',
         options: {
           redirectTo: `${window.location.origin}/auth/callback?role=${role}`,
-          scopes: 'read:user user:email'
+          scopes: 'read:user user:email repo'
         }
       })
 
@@ -50,10 +50,10 @@ export default function SignUpPage() {
       {/* Aurora background */}
       <div className="absolute inset-0 aurora-bg-alt opacity-30" />
       <div className="absolute inset-0 bg-gradient-to-br from-dark-900/80 via-transparent to-dark-900/80" />
-      
+
       {/* Floating particles */}
       <div className="absolute inset-0 particles opacity-20" />
-      
+
       <div className="max-w-md w-full space-y-8 relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -77,7 +77,7 @@ export default function SignUpPage() {
               Join MergeShip as a {role === 'maintainer' ? 'Maintainer' : 'Contributor'}
             </h2>
             <p className="mt-2 text-sm text-gray-300">
-              {role === 'maintainer' 
+              {role === 'maintainer'
                 ? 'Streamline your project management and find perfect contributors'
                 : 'Discover issues that match your skills and level up your contributions'
               }
@@ -89,21 +89,19 @@ export default function SignUpPage() {
             <div className="flex rounded-lg bg-white/5 backdrop-blur-sm p-1 border border-white/10">
               <button
                 onClick={() => setRole('contributor')}
-                className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all duration-300 ${
-                  role === 'contributor'
+                className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all duration-300 ${role === 'contributor'
                     ? 'bg-neon-blue/20 text-neon-blue shadow-sm border border-neon-blue/30 glow-blue'
                     : 'text-gray-300 hover:text-white hover:bg-white/10'
-                }`}
+                  }`}
               >
                 🎯 Contributor
               </button>
               <button
                 onClick={() => setRole('maintainer')}
-                className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all duration-300 ${
-                  role === 'maintainer'
+                className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all duration-300 ${role === 'maintainer'
                     ? 'bg-neon-purple/20 text-neon-purple shadow-sm border border-neon-purple/30 glow-purple'
                     : 'text-gray-300 hover:text-white hover:bg-white/10'
-                }`}
+                  }`}
               >
                 🎛️ Maintainer
               </button>
