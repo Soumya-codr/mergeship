@@ -163,28 +163,28 @@ export default function ContributorDashboard() {
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-          {
+          {[
             { label: 'Level', value: profile?.level || 1, Icon: ChartBarIcon, color: 'from-blue-500 to-cyan-500' },
             { label: 'Total XP', value: profile?.total_xp || 100, Icon: BoltIcon, color: 'from-purple-500 to-pink-500' },
             { label: 'Total PRs', value: profile?.total_prs || 0, Icon: CodeBracketIcon, color: 'from-green-500 to-emerald-500' },
             { label: 'Issues', value: profile?.total_issues || 0, Icon: BugAntIcon, color: 'from-orange-500 to-red-500' }
           ].map((stat, i) => (
-          <motion.div
-            key={stat.label}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.1 }}
-            className="glass-card p-6"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <div className={`p-3 rounded-xl bg-gradient-to-r ${stat.color} bg-opacity-20`}>
-                <stat.Icon className="w-6 h-6 text-white" />
+            <motion.div
+              key={stat.label}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.1 }}
+              className="glass-card p-6"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className={`p-3 rounded-xl bg-gradient-to-r ${stat.color} bg-opacity-20`}>
+                  <stat.Icon className="w-6 h-6 text-white" />
+                </div>
+                <div className={`w-2 h-2 rounded-full bg-gradient-to-r ${stat.color}`} />
               </div>
-              <div className={`w-2 h-2 rounded-full bg-gradient-to-r ${stat.color}`} />
-            </div>
-            <h3 className="text-gray-400 text-sm mb-1">{stat.label}</h3>
-            <p className="text-3xl font-bold">{stat.value.toLocaleString()}</p>
-          </motion.div>
+              <h3 className="text-gray-400 text-sm mb-1">{stat.label}</h3>
+              <p className="text-3xl font-bold">{stat.value.toLocaleString()}</p>
+            </motion.div>
           ))}
         </div>
 
