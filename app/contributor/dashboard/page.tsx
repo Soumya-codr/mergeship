@@ -293,6 +293,7 @@ export default function ContributorDashboard() {
             <RecommendedIssues
               skillLevel={profile?.skill_level}
               languages={profile?.primary_languages}
+              recentActivity={profile?.settings?.recent_activity}
             />
           </motion.div>
         </div>
