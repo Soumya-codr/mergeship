@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { motion } from 'framer-motion'
 import Image from 'next/image'
 import { ChartBarIcon, BoltIcon, CodeBracketIcon, BugAntIcon, FireIcon, ComputerDesktopIcon } from '@heroicons/react/24/solid'
+import ActivityFeed from '@/components/ActivityFeed'
 
 export default function ContributorDashboard() {
   const { user, profile, loading, refreshProfile } = useAuth()
@@ -271,34 +272,13 @@ export default function ContributorDashboard() {
           </motion.div>
         </div>
 
-        {/* Recent Activity - Placeholder */}
+        {/* Recent Activity */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="glass-card p-8"
+          transition={{ delay: 0.5 }}
         >
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="text-2xl font-bold">Recent Activity 📊</h3>
-            <button className="text-blue-400 hover:text-blue-300 text-sm">View All →</button>
-          </div>
-          <div className="space-y-4">
-            {[
-              { type: 'PR', repo: 'react/react', title: 'Merged PR #142 in react/react', time: '2 hours ago', icon: '🔀', color: 'from-green-500 to-emerald-500' },
-              { type: 'ISSUE', repo: 'vercel/next.js', title: 'Opened issue #89 in vercel/next.js', time: '1 day ago', icon: '🐛', color: 'from-orange-500 to-red-500' },
-              { type: 'REVIEW', repo: 'facebook/react', title: 'Earned badge: Code Reviewer', time: '3 days ago', icon: '🏆', color: 'from-blue-500 to-cyan-500' }
-            ].map((activity, i) => (
-              <div key={i} className="flex items-center gap-4 p-4 rounded-xl bg-white/5 hover:bg-white/10 transition-all cursor-pointer">
-                <div className={`w-12 h-12 rounded-full bg-gradient-to-r ${activity.color} flex items-center justify-center text-2xl`}>
-                  {activity.icon}
-                </div>
-                <div className="flex-1">
-                  <p className="font-medium">{activity.title}</p>
-                  <p className="text-sm text-gray-400">{activity.repo}</p>
-                </div>
-                <span className="text-sm text-gray-500">{activity.time}</span>
-              </div>
-            ))}
-          </div>
+          <ActivityFeed activities={profile?.settings?.recent_activity} />
         </motion.div>
 
         {/* CTA Section */}
