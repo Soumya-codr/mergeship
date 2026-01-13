@@ -99,9 +99,11 @@ export async function POST(request: NextRequest) {
                     ...updateData.settings,
                     detailed_stats: {
                         contributionsByRepo: detailedStats.contributionsByRepo,
+                        languageContributions: detailedStats.languageContributions,
                         recentActivity: detailedStats.recentActivity,
                         advancedProfile: detailedStats.advancedProfile
-                    }
+                    },
+                    recent_activity: detailedStats.recentActivity // Store for ActivityFeed component
                 }
             }
 
