@@ -447,8 +447,8 @@ export class EnhancedGitHubGraphQL {
       following: user.following.totalCount,
       totalStars,
       totalForks,
-      organizationCount: user.organizations.totalCount,
-      organizations: user.organizations.nodes.map((org: any) => org.login),
+      organizationCount: 0, // Removed - requires read:org scope
+      organizations: [], // Removed - requires read:org scope
       publicRepos: user.repositories.totalCount - privateRepos,
       privateRepos
     }
