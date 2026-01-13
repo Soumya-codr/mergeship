@@ -1,4 +1,4 @@
-import { ClockIcon, CodeBracketIcon, ChatBubbleLeftIcon, GitBranchIcon } from '@heroicons/react/24/outline'
+import { ClockIcon, CodeBracketIcon, ChatBubbleLeftIcon, ArrowPathIcon } from '@heroicons/react/24/solid'
 
 interface Activity {
     type: 'COMMIT' | 'PULL_REQUEST' | 'ISSUE' | 'REVIEW'
