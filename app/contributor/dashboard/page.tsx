@@ -8,6 +8,7 @@ import { motion } from 'framer-motion'
 import Image from 'next/image'
 import { ChartBarIcon, BoltIcon, CodeBracketIcon, BugAntIcon, FireIcon, ComputerDesktopIcon } from '@heroicons/react/24/solid'
 import ActivityFeed from '@/components/ActivityFeed'
+import RecommendedIssues from '@/components/RecommendedIssues'
 
 export default function ContributorDashboard() {
   const { user, profile, loading, refreshProfile } = useAuth()
@@ -272,14 +273,29 @@ export default function ContributorDashboard() {
           </motion.div>
         </div>
 
-        {/* Recent Activity */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
-        >
-          <ActivityFeed activities={profile?.settings?.recent_activity} />
-        </motion.div>
+        {/* Recent Activity & Recommended Issues */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Recent Activity */}
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.5 }}
+          >
+            <ActivityFeed activities={profile?.settings?.recent_activity} />
+          </motion.div>
+
+          {/* Recommended Issues */}
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.6 }}
+          >
+            <RecommendedIssues
+              skillLevel={profile?.skill_level}
+              languages={profile?.primary_languages}
+            />
+          </motion.div>
+        </div>
 
         {/* CTA Section */}
         <motion.div
