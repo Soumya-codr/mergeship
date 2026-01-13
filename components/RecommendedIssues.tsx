@@ -41,18 +41,30 @@ export default function RecommendedIssues({ skillLevel = 'BEGINNER', languages =
         // Extract unique repo names from recent activity
         const activeRepos = Array.from(new Set(recentActivity.map(a => a.repoName)))
 
+        console.log('🔍 RecommendedIssues Debug:')
+        console.log('- Recent Activity:', recentActivity)
+        console.log('- Active Repos:', activeRepos)
+        console.log('- Skill Level:', skillLevel)
+        console.log('- Languages:', languages)
+
         try {
+            const requestBody = {
+                languages,
+                skillLevel,
+                activeRepos
+            }
+
+            console.log('📤 Sending to API:', requestBody)
+
             const response = await fetch('/api/issues/recommendations', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    languages,
-                    skillLevel,
-                    activeRepos
-                })
+                body: JSON.stringify(requestBody)
             })
 
             const data = await response.json()
+
+            console.log('📥 API Response:', data)
 
             if (data.success) {
                 setIssues(data.issues)
