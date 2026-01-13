@@ -405,35 +405,39 @@ export class EnhancedGitHubGraphQL {
     return []
   }
 
-  private processRecentActivity(collection: any): ActivityItem[] {
-    const activities: ActivityItem[] = []
+  private processRecentActivity(contributions: any): RecentActivity[] {
+    const activities: RecentActivity[] = []
 
-    // PRs
-    collection.pullRequestContributions?.nodes?.forEach((node: any) => {
-      activities.push({
-        type: 'PULL_REQUEST',
-        title: node.pullRequest.title,
-        repoName: node.pullRequest.repository.name,
-        timestamp: node.pullRequest.createdAt,
-        url: node.pullRequest.url
-      })
+    // Process issues
+    contributions.issueContributions?.nodes?.forEach((node: any) => {
+      if (node.issue) {
+        activities.push({
+          type: 'ISSUE' as const,
+          title: node.issue.title,
+          repoName: node.issue.repository.nameWithOwner, // Full path: owner/repo
+          timestamp: node.issue.createdAt,
+          url: node.issue.url
+        })
+      }
     })
 
-    // Issues
-    collection.issueContributions?.nodes?.forEach((node: any) => {
-      activities.push({
-        type: 'ISSUE',
-        title: node.issue.title,
-        repoName: node.issue.repository.name,
-        timestamp: node.issue.createdAt,
-        url: node.issue.url
-      })
+    // Process PRs
+    contributions.pullRequestContributions?.nodes?.forEach((node: any) => {
+      if (node.pullRequest) {
+        activities.push({
+          type: 'PULL_REQUEST' as const,
+          title: node.pullRequest.title,
+          repoName: node.pullRequest.repository.nameWithOwner, // Full path: owner/repo
+          timestamp: node.pullRequest.createdAt,
+          url: node.pullRequest.url
+        })
+      }
     })
 
-    // Sort by timestamp
-    return activities
-      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-      .slice(0, 20)
+    // Sort by timestamp (most recent first)
+    return activities.sort((a, b) =>
+      new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    ).slice(0, 20)
   }
 
   private processAdvancedProfile(user: any): AdvancedProfile {
