@@ -1,90 +1,13 @@
-import { App } from '@octokit/app'
 import { Octokit } from '@octokit/rest'
-import { createAppAuth } from '@octokit/auth-app'
 
 export class GitHubAppManager {
-  private app: App
-
   constructor() {
-    this.app = new App({
-      appId: process.env.GITHUB_APP_ID!,
-      privateKey: process.env.GITHUB_PRIVATE_KEY!.replace(/\\n/g, '\n'),
-      webhooks: {
-        secret: process.env.GITHUB_WEBHOOK_SECRET!
-      }
-    })
+    // No App auth needed - we use user tokens directly
   }
 
-  async getInstallationOctokit(installationId: number): Promise<any> {
-    return await this.app.getInstallationOctokit(installationId)
-  }
-
-  async getInstallationDetails(installationId: number) {
-    const octokit = await this.getInstallationOctokit(installationId)
-
-    const { data: installation } = await octokit.rest.apps.getInstallation({
-      installation_id: installationId
-    })
-
-    return {
-      id: installation.id,
-      account: installation.account,
-      permissions: installation.permissions,
-      repositorySelection: installation.repository_selection
-    }
-  }
-
-  async getInstallationRepositories(installationId: number) {
-    const octokit = await this.getInstallationOctokit(installationId)
-
-    const { data } = await octokit.rest.apps.listReposAccessibleToInstallation({
-      per_page: 100
-    })
-
-    return data.repositories.map((repo: any) => ({
-      id: repo.id,
-      name: repo.name,
-      fullName: repo.full_name,
-      private: repo.private,
-      defaultBranch: repo.default_branch,
-      language: repo.language,
-      stargazersCount: repo.stargazers_count,
-      forksCount: repo.forks_count,
-      openIssuesCount: repo.open_issues_count,
-      hasIssues: repo.has_issues,
-      hasProjects: repo.has_projects,
-      hasWiki: repo.has_wiki
-    }))
-  }
-
-  async getRepositoryIssues(installationId: number, owner: string, repo: string) {
-    const octokit = await this.getInstallationOctokit(installationId)
-
-    const { data } = await octokit.rest.issues.listForRepo({
-      owner,
-      repo,
-      state: 'open',
-      per_page: 100
-    })
-
-    return data.map((issue: any) => ({
-      id: issue.id,
-      number: issue.number,
-      title: issue.title,
-      body: issue.body,
-      state: issue.state,
-      labels: issue.labels.map((label: any) => typeof label === 'string' ? label : label.name || ''),
-      assignees: issue.assignees?.map((assignee: any) => assignee.login) || [],
-      author: issue.user?.login || '',
-      authorGithubId: issue.user?.id || 0,
-      createdAt: issue.created_at,
-      updatedAt: issue.updated_at,
-      closedAt: issue.closed_at
-    }))
-  }
-
+  // analyzeGitHubProfile method starts here
   async analyzeGitHubProfile(username: string, token?: string) {
-    // Use user token if available, otherwise fall back to unauthenticated (or App auth if configured)
+    // Use user token if available, otherwise fall back to unauthenticated
     const octokit = new Octokit(token ? { auth: token } : {})
 
     try {
@@ -209,55 +132,6 @@ export class GitHubAppManager {
     const created = new Date(createdAt)
     const now = new Date()
     return Math.floor((now.getTime() - created.getTime()) / (1000 * 60 * 60 * 24))
-  }
-
-  async createWebhook(installationId: number, owner: string, repo: string, webhookUrl: string) {
-    const octokit = await this.getInstallationOctokit(installationId)
-
-    try {
-      // Check if webhook already exists
-      const { data: hooks } = await octokit.rest.repos.listWebhooks({
-        owner,
-        repo
-      })
-
-      const existingHook = hooks.find((hook: any) =>
-        hook.config.url?.includes('openship.dev')
-      )
-
-      if (existingHook) {
-        return existingHook
-      }
-
-      // Create new webhook
-      const { data: webhook } = await octokit.rest.repos.createWebhook({
-        owner,
-        repo,
-        config: {
-          url: webhookUrl,
-          content_type: 'json',
-          secret: process.env.GITHUB_WEBHOOK_SECRET!,
-          insecure_ssl: '0'
-        },
-        events: [
-          'issues',
-          'issue_comment',
-          'pull_request',
-          'pull_request_review',
-          'pull_request_review_comment',
-          'push',
-          'release',
-          'label',
-          'milestone'
-        ],
-        active: true
-      })
-
-      return webhook
-    } catch (error) {
-      console.error('Error creating webhook:', error)
-      throw error
-    }
   }
 }
 
