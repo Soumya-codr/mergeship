@@ -23,31 +23,43 @@ export async function POST(request: NextRequest) {
 
         for (const repoName of topRepos) {
             try {
-                // GitHub Search API query for specific repo
+                // First try: Search for labeled issues
                 let query = `repo:${repoName} state:open `
 
-                // Add labels based on skill level
                 if (skillLevel === 'BEGINNER') {
                     query += 'label:good-first-issue '
                 } else {
                     query += 'label:help-wanted '
                 }
 
-                // Sort by recently updated
-                const searchUrl = `https://api.github.com/search/issues?q=${encodeURIComponent(query)}&sort=updated&per_page=3`
+                let searchUrl = `https://api.github.com/search/issues?q=${encodeURIComponent(query)}&sort=updated&per_page=3`
 
-                const response = await fetch(searchUrl, {
+                let response = await fetch(searchUrl, {
                     headers: {
                         'Accept': 'application/vnd.github.v3+json',
                         'User-Agent': 'MergeShip-App'
                     }
                 })
 
-                if (response.ok) {
-                    const data = await response.json()
-                    if (data.items && data.items.length > 0) {
-                        allIssues.push(...data.items)
-                    }
+                let data = await response.json()
+
+                // If no labeled issues found, fallback to any open issues
+                if (!data.items || data.items.length === 0) {
+                    console.log(`No labeled issues in ${repoName}, fetching any open issues`)
+                    query = `repo:${repoName} state:open is:issue`
+                    searchUrl = `https://api.github.com/search/issues?q=${encodeURIComponent(query)}&sort=updated&per_page=3`
+
+                    response = await fetch(searchUrl, {
+                        headers: {
+                            'Accept': 'application/vnd.github.v3+json',
+                            'User-Agent': 'MergeShip-App'
+                        }
+                    })
+                    data = await response.json()
+                }
+
+                if (data.items && data.items.length > 0) {
+                    allIssues.push(...data.items)
                 }
             } catch (repoError) {
                 console.error(`Error fetching issues for ${repoName}:`, repoError)
