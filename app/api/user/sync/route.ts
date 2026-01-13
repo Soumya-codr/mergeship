@@ -23,6 +23,12 @@ export async function POST(request: NextRequest) {
             }
         })
 
+        console.log('🚀 SYNC API CALLED')
+        console.log('User ID:', userId)
+        console.log('Username:', username)
+        console.log('Access Token present:', !!accessToken)
+        console.log('Mode:', mode)
+
         try {
             // Dynamically import GitHub manager to avoid build-time issues
             const { GitHubAppManager } = await import('@/lib/github')
