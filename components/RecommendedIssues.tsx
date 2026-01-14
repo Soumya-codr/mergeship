@@ -30,9 +30,14 @@ export default function RecommendedIssues({ skillLevel = 'BEGINNER', languages =
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
 
+    // Create stable activeRepos to prevent infinite loop
+    const activeReposString = recentActivity && Array.isArray(recentActivity)
+        ? JSON.stringify(Array.from(new Set(recentActivity.map(a => a.repoName).filter(Boolean))).sort())
+        : '[]'
+
     useEffect(() => {
         fetchRecommendations()
-    }, [skillLevel, languages, recentActivity])
+    }, [skillLevel, JSON.stringify(languages), activeReposString]) // Use stringified versions for stable comparison
 
     const fetchRecommendations = async () => {
         setLoading(true)
