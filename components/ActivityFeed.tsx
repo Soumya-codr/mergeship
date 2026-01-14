@@ -2,6 +2,13 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import { ClockIcon, CodeBracketIcon, ChatBubbleLeftIcon, ArrowPathIcon } from '@heroicons/react/24/solid'
+import dynamic from 'next/dynamic'
+
+// ATTEMPT #2: Lazy load filters component with NO SSR
+const OrgRepoFilters = dynamic(() => import('./OrgRepoFilters'), {
+    ssr: false,
+    loading: () => null
+})
 
 interface Activity {
     type: 'COMMIT' | 'PULL_REQUEST' | 'ISSUE' | 'REVIEW'
@@ -196,43 +203,12 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                 </button>
             </div>
 
-            {/* CLIENT-ONLY: Org & Repo Filters */}
-            {mounted && allOrgs.length > 0 && (
-                <div className="flex items-center gap-3 mb-4 text-sm flex-wrap">
-                    <div className="flex items-center gap-2">
-                        <label className="text-gray-400 whitespace-nowrap">Organization:</label>
-                        <select
-                            value={selectedOrg}
-                            onChange={(e) => {
-                                setSelectedOrg(e.target.value)
-                                setSelectedRepo('ALL')
-                            }}
-                            className="px-3 py-1.5 rounded bg-white/5 border border-white/10 text-white hover:bg-white/10 transition-all cursor-pointer"
-                        >
-                            <option value="ALL">All</option>
-                            {allOrgs.map(org => (
-                                <option key={org} value={org}>{org}</option>
-                            ))}
-                        </select>
-                    </div>
-
-                    {selectedOrg !== 'ALL' && allRepos.length > 0 && (
-                        <div className="flex items-center gap-2">
-                            <label className="text-gray-400 whitespace-nowrap">Repository:</label>
-                            <select
-                                value={selectedRepo}
-                                onChange={(e) => setSelectedRepo(e.target.value)}
-                                className="px-3 py-1.5 rounded bg-white/5 border border-white/10 text-white hover:bg-white/10 transition-all cursor-pointer"
-                            >
-                                <option value="ALL">All</option>
-                                {allRepos.map(repo => (
-                                    <option key={repo} value={repo}>{repo.split('/')[1] || repo}</option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-                </div>
-            )}
+            {/* ATTEMPT #2: Lazy-loaded filters */}
+            <OrgRepoFilters
+                activities={activities}
+                onOrgChange={setSelectedOrg}
+                onRepoChange={setSelectedRepo}
+            />
 
             {/* Sort & Count */}
             <div className="flex items-center justify-between mb-4 text-sm">
