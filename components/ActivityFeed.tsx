@@ -22,8 +22,6 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
     const [mounted, setMounted] = useState(false)
     const [filter, setFilter] = useState<FilterType>('ALL')
     const [sort, setSort] = useState<SortType>('RECENT')
-    const [selectedOrg, setSelectedOrg] = useState<string>('ALL')
-    const [selectedRepo, setSelectedRepo] = useState<string>('ALL')
 
     useEffect(() => {
         setMounted(true)
@@ -104,29 +102,10 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
         return date.toLocaleDateString()
     }
 
-    // Extract unique organizations and repositories
-    const allOrgs = Array.from(new Set(activities.map(a => a.repoName.split('/')[0]).filter(Boolean))).sort()
-    const allRepos = selectedOrg === 'ALL'
-        ? Array.from(new Set(activities.map(a => a.repoName).filter(Boolean))).sort()
-        : Array.from(new Set(activities.filter(a => a.repoName.startsWith(selectedOrg + '/')).map(a => a.repoName))).sort()
-
-    // Multi-level filtering: Type → Org → Repo
-    let filteredActivities = activities
-
-    // Filter by type (ALL/PR/ISSUE/etc)
-    if (filter !== 'ALL') {
-        filteredActivities = filteredActivities.filter(a => a.type === filter)
-    }
-
-    // Filter by organization
-    if (selectedOrg !== 'ALL') {
-        filteredActivities = filteredActivities.filter(a => a.repoName.startsWith(selectedOrg + '/'))
-    }
-
-    // Filter by repository
-    if (selectedRepo !== 'ALL') {
-        filteredActivities = filteredActivities.filter(a => a.repoName === selectedRepo)
-    }
+    // Filter activities
+    const filteredActivities = filter === 'ALL'
+        ? activities
+        : activities.filter(a => a.type === filter)
 
     // Sort activities
     const sortedActivities = [...filteredActivities].sort((a, b) => {
@@ -185,41 +164,6 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                 >
                     Reviews
                 </button>
-            </div>
-
-            {/* Organization & Repository Filters */}
-            <div className="flex items-center gap-3 mb-4 text-sm">
-                <div className="flex items-center gap-2">
-                    <label className="text-gray-400">Org:</label>
-                    <select
-                        value={selectedOrg}
-                        onChange={(e) => {
-                            setSelectedOrg(e.target.value)
-                            setSelectedRepo('ALL') // Reset repo when org changes
-                        }}
-                        className="px-3 py-1 rounded bg-white/5 border border-white/10 text-white hover:bg-white/10 transition-all"
-                    >
-                        <option value="ALL">All Organizations</option>
-                        {allOrgs.map(org => (
-                            <option key={org} value={org}>{org}</option>
-                        ))}
-                    </select>
-                </div>
-
-                <div className="flex items-center gap-2">
-                    <label className="text-gray-400">Repo:</label>
-                    <select
-                        value={selectedRepo}
-                        onChange={(e) => setSelectedRepo(e.target.value)}
-                        className="px-3 py-1 rounded bg-white/5 border border-white/10 text-white hover:bg-white/10 transition-all"
-                        disabled={selectedOrg === 'ALL' && allRepos.length > 10} // Disable if too many repos and no org selected
-                    >
-                        <option value="ALL">All Repositories</option>
-                        {allRepos.map(repo => (
-                            <option key={repo} value={repo}>{repo}</option>
-                        ))}
-                    </select>
-                </div>
             </div>
 
             {/* Sort & Count */}
