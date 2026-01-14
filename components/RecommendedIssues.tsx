@@ -38,8 +38,10 @@ export default function RecommendedIssues({ skillLevel = 'BEGINNER', languages =
         setLoading(true)
         setError(null)
 
-        // Extract unique repo names from recent activity
-        const activeRepos = Array.from(new Set(recentActivity.map(a => a.repoName)))
+        // Extract unique repo names from recent activity (with safety check)
+        const activeRepos = recentActivity && Array.isArray(recentActivity)
+            ? Array.from(new Set(recentActivity.map(a => a.repoName).filter(Boolean)))
+            : []
 
         console.log('🔍 RecommendedIssues Debug:')
         console.log('- Recent Activity:', recentActivity)
