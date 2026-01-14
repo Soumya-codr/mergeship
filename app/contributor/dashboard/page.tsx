@@ -99,11 +99,11 @@ export default function ContributorDashboard() {
   const displayAvatar = profile?.avatar_url || user?.user_metadata?.avatar_url
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="min-h-screen bg-black text-white" suppressHydrationWarning>
       <div className="hero-bg" />
 
       {/* Header */}
-      <header className="sticky top-0 z-50 backdrop-blur-md bg-black/50 border-b border-white/10">
+      <header className="sticky top-0 z-50 backdrop-blur-md bg-black/50 border-b border-white/10" suppressHydrationWarning>
         <div className="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
           <h1 className="text-2xl font-bold accent-text">MergeShip</h1>
           <div className="flex items-center gap-4">
