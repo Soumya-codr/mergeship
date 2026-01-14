@@ -8,6 +8,7 @@ import { motion } from 'framer-motion'
 import Image from 'next/image'
 import { ChartBarIcon, BoltIcon, CodeBracketIcon, BugAntIcon, FireIcon, ComputerDesktopIcon } from '@heroicons/react/24/solid'
 import dynamicImport from 'next/dynamic'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
 
 // Prevent static generation - force dynamic rendering
 export const dynamic = 'force-dynamic'
@@ -24,10 +25,9 @@ const RecommendedIssues = dynamicImport(() => import('@/components/RecommendedIs
 })
 
 export default function ContributorDashboard() {
-  const { user, profile, loading, refreshProfile } = useAuth()
+  const { user, profile, loading } = useAuth()
   const router = useRouter()
   const [syncing, setSyncing] = useState(false)
-  const [syncMode, setSyncMode] = useState<'basic' | 'detailed'>('basic')
   const [progress, setProgress] = useState(0)
   const [loadingText, setLoadingText] = useState('')
   const [isClient, setIsClient] = useState(false)
@@ -344,5 +344,6 @@ export default function ContributorDashboard() {
         </motion.div>
       </main>
     </div>
+    </ErrorBoundary >
   )
 }
