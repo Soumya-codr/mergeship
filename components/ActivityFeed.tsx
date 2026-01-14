@@ -110,8 +110,8 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                 </div>
             </div>
 
-            {/* Activities List - Simple Display */}
-            <div className="space-y-2">
+            {/* Activities List - Scrollable */}
+            <div className="space-y-2 max-h-[500px] overflow-y-auto pr-2">
                 {activities.map((activity, index) => (
                     <a
                         key={index}
