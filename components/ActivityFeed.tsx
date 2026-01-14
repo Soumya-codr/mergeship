@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { ClockIcon, CodeBracketIcon, ChatBubbleLeftIcon, ArrowPathIcon, FunnelIcon } from '@heroicons/react/24/solid'
+import { useState, useMemo } from 'react'
+import { ClockIcon, CodeBracketIcon, ChatBubbleLeftIcon, ArrowPathIcon, FunnelIcon, ChevronDownIcon } from '@heroicons/react/24/solid'
 
 interface Activity {
     type: 'COMMIT' | 'PULL_REQUEST' | 'ISSUE' | 'REVIEW'
@@ -21,7 +21,8 @@ type SortType = 'RECENT' | 'OLDEST'
 export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
     const [filter, setFilter] = useState<FilterType>('ALL')
     const [sort, setSort] = useState<SortType>('RECENT')
-    const [showAll, setShowAll] = useState(false)
+    const [selectedOrg, setSelectedOrg] = useState<string>('ALL')
+    const [selectedRepo, setSelectedRepo] = useState<string>('ALL')
 
     if (!activities || activities.length === 0) {
         return (
@@ -35,7 +36,7 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                 <div className="text-center py-12">
                     <ClockIcon className="w-16 h-16 text-gray-600 mx-auto mb-4" />
                     <p className="text-gray-400">No recent activity yet</p>
-                    <p className="text-sm text-gray-500 mt-2">Sync your data to see your latest contributions</p>
+                    <p className="text-sm text-gray-500 mt-2">Sync your data to see your entire GitHub history</p>
                 </div>
             </div>
         )
@@ -87,27 +88,59 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
         const diffMins = Math.floor(diffMs / 60000)
         const diffHours = Math.floor(diffMs / 3600000)
         const diffDays = Math.floor(diffMs / 86400000)
+        const diffMonths = Math.floor(diffDays / 30)
+        const diffYears = Math.floor(diffDays / 365)
 
         if (diffMins < 60) return `${diffMins}m ago`
         if (diffHours < 24) return `${diffHours}h ago`
-        if (diffDays < 7) return `${diffDays}d ago`
-        return date.toLocaleDateString()
+        if (diffDays < 30) return `${diffDays}d ago`
+        if (diffMonths < 12) return `${diffMonths}mo ago`
+        return `${diffYears}y ago`
     }
 
-    // Filter activities
-    const filteredActivities = filter === 'ALL'
-        ? activities
-        : activities.filter(a => a.type === filter)
+    // Extract unique orgs and repos
+    const { orgs, repos } = useMemo(() => {
+        const orgSet = new Set<string>()
+        const repoSet = new Set<string>()
 
-    // Sort activities
+        activities.forEach(a => {
+            const [org, repo] = a.repoName.split('/')
+            if (org) orgSet.add(org)
+            if (a.repoName) repoSet.add(a.repoName)
+        })
+
+        return {
+            orgs: Array.from(orgSet).sort(),
+            repos: Array.from(repoSet).sort()
+        }
+    }, [activities])
+
+    // Multi-level filtering
+    let filteredActivities = activities
+
+    // Filter by type
+    if (filter !== 'ALL') {
+        filteredActivities = filteredActivities.filter(a => a.type === filter)
+    }
+
+    // Filter by org
+    if (selectedOrg !== 'ALL') {
+        filteredActivities = filteredActivities.filter(a =>
+            a.repoName.startsWith(selectedOrg + '/')
+        )
+    }
+
+    // Filter by repo
+    if (selectedRepo !== 'ALL') {
+        filteredActivities = filteredActivities.filter(a => a.repoName === selectedRepo)
+    }
+
+    // Sort
     const sortedActivities = [...filteredActivities].sort((a, b) => {
         const timeA = new Date(a.timestamp).getTime()
         const timeB = new Date(b.timestamp).getTime()
         return sort === 'RECENT' ? timeB - timeA : timeA - timeB
     })
-
-    // Limit display
-    const displayActivities = showAll ? sortedActivities : sortedActivities.slice(0, 10)
 
     // Count by type
     const counts = {
@@ -121,39 +154,44 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
     return (
         <div className="glass-card p-8">
             {/* Header */}
-            <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 rounded-lg bg-gradient-to-r from-purple-500 to-pink-500 bg-opacity-20">
-                    <ClockIcon className="w-6 h-6 text-purple-400" />
+            <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-gradient-to-r from-purple-500 to-pink-500 bg-opacity-20">
+                        <ClockIcon className="w-6 h-6 text-purple-400" />
+                    </div>
+                    <div>
+                        <h3 className="text-2xl font-bold">Complete GitHub History</h3>
+                        <p className="text-sm text-gray-400">All {activities.length} activities since account creation</p>
+                    </div>
                 </div>
-                <h3 className="text-2xl font-bold">Recent Activity</h3>
             </div>
 
-            {/* Filter Tabs - YouTube Style */}
+            {/* Primary Filter Tabs */}
             <div className="flex items-center gap-2 mb-4 pb-4 border-b border-white/10 overflow-x-auto">
                 <FunnelIcon className="w-4 h-4 text-gray-400 flex-shrink-0" />
 
                 <button
-                    onClick={() => setFilter('ALL')}
+                    onClick={() => { setFilter('ALL'); setSelectedOrg('ALL'); setSelectedRepo('ALL') }}
                     className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'ALL'
-                        ? 'bg-white/20 text-white'
-                        : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                            ? 'bg-white/20 text-white'
+                            : 'bg-white/5 text-gray-400 hover:bg-white/10'
                         }`}
                 >
                     All ({counts.ALL})
                 </button>
 
                 <button
-                    onClick={() => setFilter('PULL_REQUEST')}
+                    onClick={() => { setFilter('PULL_REQUEST'); setSelectedOrg('ALL'); setSelectedRepo('ALL') }}
                     className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'PULL_REQUEST'
-                        ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-                        : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                            ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+                            : 'bg-white/5 text-gray-400 hover:bg-white/10'
                         }`}
                 >
                     PRs ({counts.PULL_REQUEST})
                 </button>
 
                 <button
-                    onClick={() => setFilter('ISSUE')}
+                    onClick={() => { setFilter('ISSUE'); setSelectedOrg('ALL'); setSelectedRepo('ALL') }}
                     className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'ISSUE'
                             ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
                             : 'bg-white/5 text-gray-400 hover:bg-white/10'
@@ -163,37 +201,69 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                 </button>
 
                 <button
-                    onClick={() => setFilter('COMMIT')}
+                    onClick={() => { setFilter('COMMIT'); setSelectedOrg('ALL'); setSelectedRepo('ALL') }}
                     className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'COMMIT'
-                        ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                        : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                            ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                            : 'bg-white/5 text-gray-400 hover:bg-white/10'
                         }`}
                 >
                     Commits ({counts.COMMIT})
                 </button>
 
                 <button
-                    onClick={() => setFilter('REVIEW')}
+                    onClick={() => { setFilter('REVIEW'); setSelectedOrg('ALL'); setSelectedRepo('ALL') }}
                     className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'REVIEW'
-                        ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
-                        : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                            ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
+                            : 'bg-white/5 text-gray-400 hover:bg-white/10'
                         }`}
                 >
                     Reviews ({counts.REVIEW})
                 </button>
             </div>
 
-            {/* Sort Toggle */}
-            <div className="flex items-center justify-between mb-4">
-                <p className="text-sm text-gray-400">
-                    {filteredActivities.length} {filter === 'ALL' ? 'activities' : getActivityLabel(filter as any).toLowerCase() + 's'}
-                </p>
-                <div className="flex gap-2">
+            {/* Secondary Filters - Org & Repo */}
+            <div className="flex items-center gap-3 mb-4">
+                {/* Organization Filter */}
+                <div className="relative">
+                    <select
+                        value={selectedOrg}
+                        onChange={(e) => { setSelectedOrg(e.target.value); setSelectedRepo('ALL') }}
+                        className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 text-sm text-white appearance-none pr-8 hover:bg-white/15 transition-colors cursor-pointer"
+                    >
+                        <option value="ALL" className="bg-gray-900">All Organizations</option>
+                        {orgs.map(org => (
+                            <option key={org} value={org} className="bg-gray-900">{org}</option>
+                        ))}
+                    </select>
+                    <ChevronDownIcon className="w-4 h-4 text-gray-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+
+                {/* Repository Filter */}
+                <div className="relative">
+                    <select
+                        value={selectedRepo}
+                        onChange={(e) => setSelectedRepo(e.target.value)}
+                        className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 text-sm text-white appearance-none pr-8 hover:bg-white/15 transition-colors cursor-pointer"
+                        disabled={selectedOrg !== 'ALL'}
+                    >
+                        <option value="ALL" className="bg-gray-900">All Repositories</option>
+                        {repos
+                            .filter(repo => selectedOrg === 'ALL' || repo.startsWith(selectedOrg + '/'))
+                            .map(repo => (
+                                <option key={repo} value={repo} className="bg-gray-900">{repo}</option>
+                            ))
+                        }
+                    </select>
+                    <ChevronDownIcon className="w-4 h-4 text-gray-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+
+                {/* Sort Toggle */}
+                <div className="flex gap-2 ml-auto">
                     <button
                         onClick={() => setSort('RECENT')}
                         className={`px-3 py-1 rounded text-xs font-medium transition-all ${sort === 'RECENT'
-                            ? 'bg-white/20 text-white'
-                            : 'text-gray-400 hover:text-white'
+                                ? 'bg-white/20 text-white'
+                                : 'text-gray-400 hover:text-white'
                             }`}
                     >
                         Recent
@@ -201,8 +271,8 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                     <button
                         onClick={() => setSort('OLDEST')}
                         className={`px-3 py-1 rounded text-xs font-medium transition-all ${sort === 'OLDEST'
-                            ? 'bg-white/20 text-white'
-                            : 'text-gray-400 hover:text-white'
+                                ? 'bg-white/20 text-white'
+                                : 'text-gray-400 hover:text-white'
                             }`}
                     >
                         Oldest
@@ -210,9 +280,14 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                 </div>
             </div>
 
-            {/* Activities List */}
-            <div className="space-y-2">
-                {displayActivities.map((activity, index) => (
+            {/* Results Count */}
+            <p className="text-sm text-gray-400 mb-4">
+                Showing {sortedActivities.length} of {activities.length} activities
+            </p>
+
+            {/* Activities List - NO LIMIT! */}
+            <div className="space-y-2 max-h-[600px] overflow-y-auto pr-2">
+                {sortedActivities.map((activity, index) => (
                     <a
                         key={index}
                         href={activity.url}
@@ -246,22 +321,11 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                 ))}
             </div>
 
-            {/* Show More/Less Button */}
-            {
-                sortedActivities.length > 10 && (
-                    <div className="mt-4 text-center">
-                        <button
-                            onClick={() => setShowAll(!showAll)}
-                            className="text-sm text-blue-400 hover:text-blue-300 font-medium"
-                        >
-                            {showAll
-                                ? `Show Less ↑`
-                                : `Show All ${sortedActivities.length - 10} More ↓`
-                            }
-                        </button>
-                    </div>
-                )
-            }
-        </div >
+            {sortedActivities.length === 0 && (
+                <div className="text-center py-8 text-gray-400">
+                    No activities match your filters
+                </div>
+            )}
+        </div>
     )
 }
