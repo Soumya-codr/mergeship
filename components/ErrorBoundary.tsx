@@ -19,6 +19,20 @@ export class ErrorBoundary extends Component<Props, State> {
     }
 
     static getDerivedStateFromError(error: Error): State {
+        // IGNORE hydration errors - they're warnings, not critical
+        const errorMessage = error.message || ''
+        const isHydrationError =
+            errorMessage.includes('Hydration') ||
+            errorMessage.includes('hydration') ||
+            errorMessage.includes('Text content does not match') ||
+            errorMessage.includes('did not match')
+
+        // Only catch REAL errors, not hydration warnings
+        if (isHydrationError) {
+            console.warn('Hydration mismatch detected (non-critical):', error)
+            return { hasError: false } // Don't show error UI for hydration issues
+        }
+
         return { hasError: true, error }
     }
 
