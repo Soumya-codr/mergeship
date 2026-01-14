@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { ClockIcon, CodeBracketIcon, ChatBubbleLeftIcon, ArrowPathIcon } from '@heroicons/react/24/solid'
 
 interface Activity {
@@ -18,12 +18,19 @@ interface ActivityFeedProps {
 type FilterType = 'ALL' | 'PULL_REQUEST' | 'ISSUE' | 'COMMIT' | 'REVIEW'
 type SortType = 'RECENT' | 'OLDEST'
 
+const ITEMS_PER_PAGE = 20
+
 export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
     const [mounted, setMounted] = useState(false)
     const [filter, setFilter] = useState<FilterType>('ALL')
     const [sort, setSort] = useState<SortType>('RECENT')
     const [viewMode, setViewMode] = useState<'list' | 'grouped'>('list')
     const [expandedRepos, setExpandedRepos] = useState<Set<string>>(new Set())
+
+    // Infinite scroll states
+    const [displayedCount, setDisplayedCount] = useState(ITEMS_PER_PAGE)
+    const [isLoadingMore, setIsLoadingMore] = useState(false)
+    const observerTarget = useRef<HTMLDivElement>(null)
 
     useEffect(() => {
         setMounted(true)
@@ -116,8 +123,52 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
         return sort === 'RECENT' ? timeB - timeA : timeA - timeB
     })
 
-    // Group activities by repository (for grouped view)
-    const groupedByRepo = sortedActivities.reduce((acc, activity) => {
+    // Infinite scroll: only show displayedCount items
+    const displayedActivities = sortedActivities.slice(0, displayedCount)
+    const hasMore = displayedCount < sortedActivities.length
+
+    // Load more activities
+    const loadMore = useCallback(() => {
+        if (isLoadingMore || !hasMore) return
+
+        setIsLoadingMore(true)
+        // Simulate loading delay for smooth UX
+        setTimeout(() => {
+            setDisplayedCount(prev => Math.min(prev + ITEMS_PER_PAGE, sortedActivities.length))
+            setIsLoadingMore(false)
+        }, 300)
+    }, [isLoadingMore, hasMore, sortedActivities.length])
+
+    // Intersection Observer for infinite scroll
+    useEffect(() => {
+        const observer = new IntersectionObserver(
+            entries => {
+                if (entries[0].isIntersecting && hasMore && !isLoadingMore) {
+                    loadMore()
+                }
+            },
+            { threshold: 0.1 }
+        )
+
+        const currentTarget = observerTarget.current
+        if (currentTarget) {
+            observer.observe(currentTarget)
+        }
+
+        return () => {
+            if (currentTarget) {
+                observer.unobserve(currentTarget)
+            }
+        }
+    }, [hasMore, isLoadingMore, loadMore])
+
+    // Reset displayed count when filter/sort changes
+    useEffect(() => {
+        setDisplayedCount(ITEMS_PER_PAGE)
+    }, [filter, sort])
+
+    // Group displayed activities by repository (for grouped view)
+    const groupedByRepo = displayedActivities.reduce((acc, activity) => {
         if (!acc[activity.repoName]) {
             acc[activity.repoName] = []
         }
@@ -190,7 +241,10 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
             {/* Sort & Count */}
             <div className="flex items-center justify-between mb-4 text-sm">
                 <div className="flex items-center gap-3">
-                    <p className="text-gray-400">{sortedActivities.length} activities</p>
+                    <p className="text-gray-400">
+                        {displayedActivities.length} of {sortedActivities.length} activities
+                        {isLoadingMore && <span className="ml-2 text-xs text-blue-400">Loading...</span>}
+                    </p>
                     <div className="flex gap-1 bg-white/5 rounded p-1">
                         <button
                             onClick={() => setViewMode('list')}
@@ -226,11 +280,11 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                 </div>
             </div>
 
-            {/* Activities List - Conditional View */}
+            {/* Activities List - Conditional View with Infinite Scroll */}
             <div className="space-y-2 max-h-[500px] overflow-y-auto pr-2">
                 {viewMode === 'list' ? (
                     // LIST VIEW
-                    sortedActivities.map((activity, index) => (
+                    displayedActivities.map((activity, index) => (
                         <a
                             key={index}
                             href={activity.url}
@@ -307,6 +361,20 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                             )}
                         </div>
                     ))
+                )}
+
+                {/* Infinite Scroll Observer Target */}
+                {hasMore && (
+                    <div ref={observerTarget} className="py-4 text-center">
+                        {isLoadingMore ? (
+                            <div className="flex items-center justify-center gap-2 text-sm text-gray-400">
+                                <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-blue-500"></div>
+                                Loading more...
+                            </div>
+                        ) : (
+                            <p className="text-xs text-gray-500">Scroll to load more</p>
+                        )}
+                    </div>
                 )}
             </div>
         </div>
