@@ -15,14 +15,34 @@ import * as use from '@tensorflow-models/universal-sentence-encoder'
 export class MLRecommendationEngine {
     private model: use.UniversalSentenceEncoder | null = null
     private initialized = false
+    private mlAvailable = false
 
     async initialize() {
         if (this.initialized) return
 
-        console.log('🤖 Loading Universal Sentence Encoder...')
-        this.model = await use.load()
+        try {
+            console.log('🤖 Initializing TensorFlow.js backend...')
+
+            // Set backend (try WebGL first, fallback to CPU)
+            await tf.ready()
+            await tf.setBackend('webgl').catch(async () => {
+                console.warn('⚠️ WebGL not available, using CPU backend')
+                await tf.setBackend('cpu')
+            })
+
+            console.log(`✅ TensorFlow backend: ${tf.getBackend()}`)
+            console.log('🤖 Loading Universal Sentence Encoder...')
+
+            this.model = await use.load()
+            this.mlAvailable = true
+            console.log('✅ ML Engine fully initialized!')
+        } catch (error) {
+            console.error('❌ ML initialization failed:', error)
+            console.log('⚠️ Falling back to heuristic scoring')
+            this.mlAvailable = false
+        }
+
         this.initialized = true
-        console.log('✅ ML Engine initialized!')
     }
 
     /**
@@ -243,7 +263,7 @@ export class MLRecommendationEngine {
 
     /**
      * MASTER SCORING FUNCTION
-     * Combines all signals with ML-powered weights
+     * Combines all signals with ML-powered weights (or falls back to heuristic)
      */
     async scoreIssue(
         issue: any,
@@ -253,18 +273,10 @@ export class MLRecommendationEngine {
             contributedRepos: string[]
         }
     ): Promise<number> {
-        // 1. Text understanding (ML-powered)
-        const textEmbedding = await this.getTextEmbedding(
-            `${issue.title} ${issue.body?.substring(0, 500) || ''}`
-        )
-
-        // Calculate text complexity from embedding variance
-        const textComplexity = this.calculateEmbeddingComplexity(textEmbedding)
-
-        // 2. Difficulty estimation
+        // Difficulty estimation
         const difficulty = this.estimateDifficulty(issue)
 
-        // 3. Calculate individual scores
+        // Calculate individual scores
         const skillMatchScore = this.skillMatch(userProfile.skillLevel, difficulty)
         const languageScore = this.languageRelevance(issue, userProfile.languages)
         const freshnessScore = this.freshnessScore(issue.createdAt, issue.updatedAt)
@@ -272,23 +284,52 @@ export class MLRecommendationEngine {
         const labelBonus = this.labelBonus(issue, userProfile.skillLevel)
         const familiarityScore = this.repoFamiliarityScore(issue, userProfile.contributedRepos)
 
-        // 4. WEIGHTED FUSION (optimized weights)
-        const finalScore = (
-            skillMatchScore * 0.30 +      // 30% - Most important
-            languageScore * 0.20 +         // 20% - Very important
-            familiarityScore * 0.15 +      // 15% - Familiarity helps
-            freshnessScore * 0.10 +        // 10% - Recency matters
-            engagementScore * 0.10 +       // 10% - Community signals
-            labelBonus * 0.10 +            // 10% - Label indicators
-            (100 - textComplexity) * 0.05  // 5% - Text complexity
-        )
+        let finalScore = 0
 
-        console.log(`📊 Issue: "${issue.title.substring(0, 40)}..."`)
-        console.log(`   Difficulty: ${difficulty}/10, Skill Match: ${skillMatchScore.toFixed(1)}`)
-        console.log(`   Language: ${languageScore.toFixed(1)}, Familiarity: ${familiarityScore.toFixed(1)}`)
-        console.log(`   Final Score: ${finalScore.toFixed(1)}/100`)
+        // Use ML if available
+        if (this.mlAvailable && this.model) {
+            try {
+                // Text understanding (ML-powered)
+                const textEmbedding = await this.getTextEmbedding(
+                    `${issue.title} ${issue.body?.substring(0, 500) || ''}`
+                )
 
-        return Math.round(finalScore * 10) / 10 // Round to 1 decimal
+                // Calculate text complexity from embedding variance
+                const textComplexity = this.calculateEmbeddingComplexity(textEmbedding)
+
+                // WEIGHTED FUSION with ML
+                finalScore = (
+                    skillMatchScore * 0.30 +
+                    languageScore * 0.20 +
+                    familiarityScore * 0.15 +
+                    freshnessScore * 0.10 +
+                    engagementScore * 0.10 +
+                    labelBonus * 0.10 +
+                    (100 - textComplexity) * 0.05
+                )
+            } catch (error) {
+                console.error('ML scoring error, using heuristic:', error)
+                this.mlAvailable = false
+                // Fall through to heuristic
+            }
+        }
+
+        // Fallback to heuristic scoring
+        if (!this.mlAvailable || finalScore === 0) {
+            finalScore = (
+                skillMatchScore * 0.35 +
+                languageScore * 0.25 +
+                familiarityScore * 0.15 +
+                freshnessScore * 0.10 +
+                engagementScore * 0.10 +
+                labelBonus * 0.05
+            )
+        }
+
+        const mode = this.mlAvailable ? '🤖 ML' : '🎯 Heuristic'
+        console.log(`${mode} | "${issue.title.substring(0, 40)}..." → ${finalScore.toFixed(1)}/100`)
+
+        return Math.round(finalScore * 10) / 10
     }
 
     /**
