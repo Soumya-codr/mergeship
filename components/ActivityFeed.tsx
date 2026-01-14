@@ -135,8 +135,8 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                 <button
                     onClick={() => setFilter('ALL')}
                     className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'ALL'
-                            ? 'bg-white/20 text-white'
-                            : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-white/5 text-gray-400 hover:bg-white/10'
                         }`}
                 >
                     All ({counts.ALL})
@@ -145,8 +145,8 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                 <button
                     onClick={() => setFilter('PULL_REQUEST')}
                     className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'PULL_REQUEST'
-                            ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-                            : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                        ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+                        : 'bg-white/5 text-gray-400 hover:bg-white/10'
                         }`}
                 >
                     PRs ({counts.PULL_REQUEST})
@@ -155,113 +155,113 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                 <button
                     onClick={() => setFilter('ISSUE')}
                     className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'ISSUE'
-                            : 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
-                : 'bg-white/5 text-gray-400 hover:bg-white/10'
-                    }`}
+                            ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
+                            : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                        }`}
                 >
-                Issues ({counts.ISSUE})
-            </button>
+                    Issues ({counts.ISSUE})
+                </button>
 
-            <button
-                onClick={() => setFilter('COMMIT')}
-                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'COMMIT'
+                <button
+                    onClick={() => setFilter('COMMIT')}
+                    className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'COMMIT'
                         ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
                         : 'bg-white/5 text-gray-400 hover:bg-white/10'
-                    }`}
-            >
-                Commits ({counts.COMMIT})
-            </button>
+                        }`}
+                >
+                    Commits ({counts.COMMIT})
+                </button>
 
-            <button
-                onClick={() => setFilter('REVIEW')}
-                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'REVIEW'
+                <button
+                    onClick={() => setFilter('REVIEW')}
+                    className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'REVIEW'
                         ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
                         : 'bg-white/5 text-gray-400 hover:bg-white/10'
-                    }`}
-            >
-                Reviews ({counts.REVIEW})
-            </button>
-        </div>
-
-            {/* Sort Toggle */ }
-    <div className="flex items-center justify-between mb-4">
-        <p className="text-sm text-gray-400">
-            {filteredActivities.length} {filter === 'ALL' ? 'activities' : getActivityLabel(filter as any).toLowerCase() + 's'}
-        </p>
-        <div className="flex gap-2">
-            <button
-                onClick={() => setSort('RECENT')}
-                className={`px-3 py-1 rounded text-xs font-medium transition-all ${sort === 'RECENT'
-                        ? 'bg-white/20 text-white'
-                        : 'text-gray-400 hover:text-white'
-                    }`}
-            >
-                Recent
-            </button>
-            <button
-                onClick={() => setSort('OLDEST')}
-                className={`px-3 py-1 rounded text-xs font-medium transition-all ${sort === 'OLDEST'
-                        ? 'bg-white/20 text-white'
-                        : 'text-gray-400 hover:text-white'
-                    }`}
-            >
-                Oldest
-            </button>
-        </div>
-    </div>
-
-    {/* Activities List */ }
-    <div className="space-y-2">
-        {displayActivities.map((activity, index) => (
-            <a
-                key={index}
-                href={activity.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`block p-3 rounded-lg bg-gradient-to-r ${getActivityColor(activity.type)} border hover:scale-[1.01] transition-transform`}
-            >
-                <div className="flex items-start gap-3">
-                    <div className="p-1.5 rounded bg-black/20">
-                        {getActivityIcon(activity.type)}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-0.5">
-                            <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-white/10 border border-white/20">
-                                {getActivityLabel(activity.type)}
-                            </span>
-                            <span className="text-xs text-gray-400">{getRelativeTime(activity.timestamp)}</span>
-                        </div>
-                        <p className="text-sm font-medium text-white mb-1">
-                            {activity.title}
-                        </p>
-                        <p className="text-xs text-gray-400">
-                            {activity.repoName}
-                        </p>
-                    </div>
-                    <svg className="w-4 h-4 text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                    </svg>
-                </div>
-            </a>
-        ))}
-    </div>
-
-    {/* Show More/Less Button */ }
-    {
-        sortedActivities.length > 10 && (
-            <div className="mt-4 text-center">
-                <button
-                    onClick={() => setShowAll(!showAll)}
-                    className="text-sm text-blue-400 hover:text-blue-300 font-medium"
+                        }`}
                 >
-                    {showAll
-                        ? `Show Less ↑`
-                        : `Show All ${sortedActivities.length - 10} More ↓`
-                    }
+                    Reviews ({counts.REVIEW})
                 </button>
             </div>
-        )
-    }
+
+            {/* Sort Toggle */}
+            <div className="flex items-center justify-between mb-4">
+                <p className="text-sm text-gray-400">
+                    {filteredActivities.length} {filter === 'ALL' ? 'activities' : getActivityLabel(filter as any).toLowerCase() + 's'}
+                </p>
+                <div className="flex gap-2">
+                    <button
+                        onClick={() => setSort('RECENT')}
+                        className={`px-3 py-1 rounded text-xs font-medium transition-all ${sort === 'RECENT'
+                            ? 'bg-white/20 text-white'
+                            : 'text-gray-400 hover:text-white'
+                            }`}
+                    >
+                        Recent
+                    </button>
+                    <button
+                        onClick={() => setSort('OLDEST')}
+                        className={`px-3 py-1 rounded text-xs font-medium transition-all ${sort === 'OLDEST'
+                            ? 'bg-white/20 text-white'
+                            : 'text-gray-400 hover:text-white'
+                            }`}
+                    >
+                        Oldest
+                    </button>
+                </div>
+            </div>
+
+            {/* Activities List */}
+            <div className="space-y-2">
+                {displayActivities.map((activity, index) => (
+                    <a
+                        key={index}
+                        href={activity.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`block p-3 rounded-lg bg-gradient-to-r ${getActivityColor(activity.type)} border hover:scale-[1.01] transition-transform`}
+                    >
+                        <div className="flex items-start gap-3">
+                            <div className="p-1.5 rounded bg-black/20">
+                                {getActivityIcon(activity.type)}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 mb-0.5">
+                                    <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-white/10 border border-white/20">
+                                        {getActivityLabel(activity.type)}
+                                    </span>
+                                    <span className="text-xs text-gray-400">{getRelativeTime(activity.timestamp)}</span>
+                                </div>
+                                <p className="text-sm font-medium text-white mb-1">
+                                    {activity.title}
+                                </p>
+                                <p className="text-xs text-gray-400">
+                                    {activity.repoName}
+                                </p>
+                            </div>
+                            <svg className="w-4 h-4 text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                            </svg>
+                        </div>
+                    </a>
+                ))}
+            </div>
+
+            {/* Show More/Less Button */}
+            {
+                sortedActivities.length > 10 && (
+                    <div className="mt-4 text-center">
+                        <button
+                            onClick={() => setShowAll(!showAll)}
+                            className="text-sm text-blue-400 hover:text-blue-300 font-medium"
+                        >
+                            {showAll
+                                ? `Show Less ↑`
+                                : `Show All ${sortedActivities.length - 10} More ↓`
+                            }
+                        </button>
+                    </div>
+                )
+            }
         </div >
     )
 }
