@@ -1,14 +1,7 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect } from 'react'
 import { ClockIcon, CodeBracketIcon, ChatBubbleLeftIcon, ArrowPathIcon } from '@heroicons/react/24/solid'
-import dynamic from 'next/dynamic'
-
-// ATTEMPT #2: Lazy load filters component with NO SSR
-const OrgRepoFilters = dynamic(() => import('./OrgRepoFilters'), {
-    ssr: false,
-    loading: () => null
-})
 
 interface Activity {
     type: 'COMMIT' | 'PULL_REQUEST' | 'ISSUE' | 'REVIEW'
@@ -109,40 +102,10 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
         return date.toLocaleDateString()
     }
 
-    // CLIENT-ONLY: Memoized org/repo lists to prevent hydration issues
-    const [selectedOrg, setSelectedOrg] = useState('ALL')
-    const [selectedRepo, setSelectedRepo] = useState('ALL')
-
-    const allOrgs = useMemo(() => {
-        if (!mounted) return []
-        return Array.from(new Set(activities.map(a => a.repoName.split('/')[0]).filter(Boolean))).sort()
-    }, [activities, mounted])
-
-    const allRepos = useMemo(() => {
-        if (!mounted) return []
-        const repos = selectedOrg === 'ALL'
-            ? activities.map(a => a.repoName)
-            : activities.filter(a => a.repoName.startsWith(selectedOrg + '/')).map(a => a.repoName)
-        return Array.from(new Set(repos.filter(Boolean))).sort()
-    }, [activities, selectedOrg, mounted])
-
-    // Multi-level filtering: Type → Org → Repo
-    let filteredActivities = activities
-
-    // Filter by type
-    if (filter !== 'ALL') {
-        filteredActivities = filteredActivities.filter(a => a.type === filter)
-    }
-
-    // Filter by org (only if mounted)
-    if (mounted && selectedOrg !== 'ALL') {
-        filteredActivities = filteredActivities.filter(a => a.repoName.startsWith(selectedOrg + '/'))
-    }
-
-    // Filter by repo (only if mounted)
-    if (mounted && selectedRepo !== 'ALL') {
-        filteredActivities = filteredActivities.filter(a => a.repoName === selectedRepo)
-    }
+    // Filter activities
+    const filteredActivities = filter === 'ALL'
+        ? activities
+        : activities.filter(a => a.type === filter)
 
     // Sort activities
     const sortedActivities = [...filteredActivities].sort((a, b) => {
@@ -202,13 +165,6 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                     Reviews
                 </button>
             </div>
-
-            {/* ATTEMPT #2: Lazy-loaded filters */}
-            <OrgRepoFilters
-                activities={activities}
-                onOrgChange={setSelectedOrg}
-                onRepoChange={setSelectedRepo}
-            />
 
             {/* Sort & Count */}
             <div className="flex items-center justify-between mb-4 text-sm">
