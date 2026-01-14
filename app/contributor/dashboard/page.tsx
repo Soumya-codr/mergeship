@@ -94,6 +94,11 @@ export default function ContributorDashboard() {
     }
   }
 
+  // NUCLEAR FIX: Don't render ANYTHING on server
+  if (!isClient) {
+    return null // Server renders nothing!
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-black">
