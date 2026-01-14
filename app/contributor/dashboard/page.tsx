@@ -25,9 +25,10 @@ const RecommendedIssues = dynamicImport(() => import('@/components/RecommendedIs
 })
 
 export default function ContributorDashboard() {
-  const { user, profile, loading } = useAuth()
+  const { user, profile, loading, refreshProfile } = useAuth()
   const router = useRouter()
   const [syncing, setSyncing] = useState(false)
+  const [syncMode, setSyncMode] = useState<'basic' | 'detailed'>('basic')
   const [progress, setProgress] = useState(0)
   const [loadingText, setLoadingText] = useState('')
   const [isClient, setIsClient] = useState(false)
