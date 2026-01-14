@@ -223,7 +223,7 @@ export class MLRecommendationEngine {
      * Boost issues from repos user has contributed to
      */
     repoFamiliarityScore(issue: any, userRepos: string[]): number {
-        const issuerepo = issue.repoName
+        const issueRepo = issue.repoName
 
         // Exact match - user contributed to this repo
         if (userRepos.includes(issueRepo)) {
