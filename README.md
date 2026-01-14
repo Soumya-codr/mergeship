@@ -11,7 +11,7 @@ AI-powered open source contribution platform that connects perfect contributors 
 - **📈 Progress Tracking** - Track your contributions, streaks, and skill development
 - **🏆 Achievement System** - Unlock badges and rewards as you contribute
 
-### For Maintainers
+### For Maintainers 
 - **🎛️ Command Center** - Centralized dashboard for managing all your repositories
 - **🤖 AI-Powered Triage** - Automatic issue categorization, labeling, and assignment
 - **👥 Team Management** - Workload balancing and team performance analytics
