@@ -1,4 +1,7 @@
-import { ClockIcon, CodeBracketIcon, ChatBubbleLeftIcon, ArrowPathIcon } from '@heroicons/react/24/solid'
+'use client'
+
+import { useState } from 'react'
+import { ClockIcon, CodeBracketIcon, ChatBubbleLeftIcon, ArrowPathIcon, FunnelIcon } from '@heroicons/react/24/solid'
 
 interface Activity {
     type: 'COMMIT' | 'PULL_REQUEST' | 'ISSUE' | 'REVIEW'
@@ -12,7 +15,14 @@ interface ActivityFeedProps {
     activities?: Activity[]
 }
 
-export default function ActivityFeed({ activities }: ActivityFeedProps) {
+type FilterType = 'ALL' | 'PULL_REQUEST' | 'ISSUE' | 'COMMIT' | 'REVIEW'
+type SortType = 'RECENT' | 'OLDEST'
+
+export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
+    const [filter, setFilter] = useState<FilterType>('ALL')
+    const [sort, setSort] = useState<SortType>('RECENT')
+    const [showAll, setShowAll] = useState(false)
+
     if (!activities || activities.length === 0) {
         return (
             <div className="glass-card p-8">
@@ -57,19 +67,6 @@ export default function ActivityFeed({ activities }: ActivityFeedProps) {
         }
     }
 
-    const getRelativeTime = (timestamp: string) => {
-        const date = new Date(timestamp)
-        const now = new Date()
-        const diffMs = now.getTime() - date.getTime()
-        const diffMins = Math.floor(diffMs / 60000)
-        const diffHours = Math.floor(diffMs / 3600000)
-        const diffDays = Math.floor(diffMs / 86400000)
-
-        if (diffMins < 60) return `${diffMins}m ago`
-        if (diffHours < 24) return `${diffHours}h ago`
-        if (diffDays < 7) return `${diffDays}d ago`
-        return date.toLocaleDateString()
-    }
     const getActivityLabel = (type: Activity['type']) => {
         switch (type) {
             case 'PULL_REQUEST':
@@ -83,25 +80,47 @@ export default function ActivityFeed({ activities }: ActivityFeedProps) {
         }
     }
 
-    // Group activities by repository
-    const groupedActivities = activities.reduce((groups, activity) => {
-        const repo = activity.repoName
-        if (!groups[repo]) {
-            groups[repo] = []
-        }
-        groups[repo].push(activity)
-        return groups
-    }, {} as Record<string, Activity[]>)
+    const getRelativeTime = (timestamp: string) => {
+        const date = new Date(timestamp)
+        const now = new Date()
+        const diffMs = now.getTime() - date.getTime()
+        const diffMins = Math.floor(diffMs / 60000)
+        const diffHours = Math.floor(diffMs / 3600000)
+        const diffDays = Math.floor(diffMs / 86400000)
 
-    // Sort repos by most recent activity
-    const sortedRepos = Object.keys(groupedActivities).sort((a, b) => {
-        const latestA = new Date(groupedActivities[a][0].timestamp).getTime()
-        const latestB = new Date(groupedActivities[b][0].timestamp).getTime()
-        return latestB - latestA
+        if (diffMins < 60) return `${diffMins}m ago`
+        if (diffHours < 24) return `${diffHours}h ago`
+        if (diffDays < 7) return `${diffDays}d ago`
+        return date.toLocaleDateString()
+    }
+
+    // Filter activities
+    const filteredActivities = filter === 'ALL'
+        ? activities
+        : activities.filter(a => a.type === filter)
+
+    // Sort activities
+    const sortedActivities = [...filteredActivities].sort((a, b) => {
+        const timeA = new Date(a.timestamp).getTime()
+        const timeB = new Date(b.timestamp).getTime()
+        return sort === 'RECENT' ? timeB - timeA : timeA - timeB
     })
+
+    // Limit display
+    const displayActivities = showAll ? sortedActivities : sortedActivities.slice(0, 10)
+
+    // Count by type
+    const counts = {
+        ALL: activities.length,
+        PULL_REQUEST: activities.filter(a => a.type === 'PULL_REQUEST').length,
+        ISSUE: activities.filter(a => a.type === 'ISSUE').length,
+        COMMIT: activities.filter(a => a.type === 'COMMIT').length,
+        REVIEW: activities.filter(a => a.type === 'REVIEW').length,
+    }
 
     return (
         <div className="glass-card p-8">
+            {/* Header */}
             <div className="flex items-center gap-3 mb-6">
                 <div className="p-2 rounded-lg bg-gradient-to-r from-purple-500 to-pink-500 bg-opacity-20">
                     <ClockIcon className="w-6 h-6 text-purple-400" />
@@ -109,62 +128,140 @@ export default function ActivityFeed({ activities }: ActivityFeedProps) {
                 <h3 className="text-2xl font-bold">Recent Activity</h3>
             </div>
 
-            <div className="space-y-6">
-                {sortedRepos.slice(0, 5).map((repoName) => (
-                    <div key={repoName}>
-                        {/* Repository Header */}
-                        <div className="flex items-center gap-2 mb-3 pb-2 border-b border-white/10">
-                            <svg className="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 16 16">
-                                <path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 1 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 0 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5v-9zm10.5-1V9h-8c-.356 0-.694.074-1 .208V2.5a1 1 0 0 1 1-1h8zM5 12.25v3.25a.25.25 0 0 0 .4.2l1.45-1.087a.25.25 0 0 1 .3 0L8.6 15.7a.25.25 0 0 0 .4-.2v-3.25a.25.25 0 0 0-.25-.25h-3.5a.25.25 0 0 0-.25.25z" />
-                            </svg>
-                            <span className="font-semibold text-white text-sm">{repoName}</span>
-                            <span className="text-xs text-gray-500">({groupedActivities[repoName].length})</span>
-                        </div>
+            {/* Filter Tabs - YouTube Style */}
+            <div className="flex items-center gap-2 mb-4 pb-4 border-b border-white/10 overflow-x-auto">
+                <FunnelIcon className="w-4 h-4 text-gray-400 flex-shrink-0" />
 
-                        {/* Activities for this repo */}
-                        <div className="space-y-2 ml-6">
-                            {groupedActivities[repoName].slice(0, 3).map((activity, index) => (
-                                <a
-                                    key={index}
-                                    href={activity.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className={`block p-3 rounded-lg bg-gradient-to-r ${getActivityColor(activity.type)} border hover:scale-[1.01] transition-transform`}
-                                >
-                                    <div className="flex items-start gap-3">
-                                        <div className="p-1.5 rounded bg-black/20">
-                                            {getActivityIcon(activity.type)}
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex items-center gap-2 mb-0.5">
-                                                <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-white/10 border border-white/20">
-                                                    {getActivityLabel(activity.type)}
-                                                </span>
-                                                <span className="text-xs text-gray-400">{getRelativeTime(activity.timestamp)}</span>
-                                            </div>
-                                            <p className="text-sm font-medium text-white">
-                                                {activity.title}
-                                            </p>
-                                        </div>
-                                        <svg className="w-4 h-4 text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                                        </svg>
-                                    </div>
-                                </a>
-                            ))}
-                            {groupedActivities[repoName].length > 3 && (
-                                <p className="text-xs text-gray-500 ml-9">+{groupedActivities[repoName].length - 3} more</p>
-                            )}
-                        </div>
-                    </div>
-                ))}
-            </div>
+                <button
+                    onClick={() => setFilter('ALL')}
+                    className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'ALL'
+                            ? 'bg-white/20 text-white'
+                            : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                        }`}
+                >
+                    All ({counts.ALL})
+                </button>
 
-            {sortedRepos.length > 5 && (
-                <div className="mt-4 text-center">
-                    <p className="text-sm text-gray-500">Showing {sortedRepos.slice(0, 5).length} of {sortedRepos.length} repositories</p>
-                </div>
-            )}
+                <button
+                    onClick={() => setFilter('PULL_REQUEST')}
+                    className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'PULL_REQUEST'
+                            ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+                            : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                        }`}
+                >
+                    PRs ({counts.PULL_REQUEST})
+                </button>
+
+                <button
+                    onClick={() => setFilter('ISSUE')}
+                    className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'ISSUE'
+                            : 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
+                : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                    }`}
+                >
+                Issues ({counts.ISSUE})
+            </button>
+
+            <button
+                onClick={() => setFilter('COMMIT')}
+                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'COMMIT'
+                        ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                        : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                    }`}
+            >
+                Commits ({counts.COMMIT})
+            </button>
+
+            <button
+                onClick={() => setFilter('REVIEW')}
+                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'REVIEW'
+                        ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
+                        : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                    }`}
+            >
+                Reviews ({counts.REVIEW})
+            </button>
         </div>
+
+            {/* Sort Toggle */ }
+    <div className="flex items-center justify-between mb-4">
+        <p className="text-sm text-gray-400">
+            {filteredActivities.length} {filter === 'ALL' ? 'activities' : getActivityLabel(filter as any).toLowerCase() + 's'}
+        </p>
+        <div className="flex gap-2">
+            <button
+                onClick={() => setSort('RECENT')}
+                className={`px-3 py-1 rounded text-xs font-medium transition-all ${sort === 'RECENT'
+                        ? 'bg-white/20 text-white'
+                        : 'text-gray-400 hover:text-white'
+                    }`}
+            >
+                Recent
+            </button>
+            <button
+                onClick={() => setSort('OLDEST')}
+                className={`px-3 py-1 rounded text-xs font-medium transition-all ${sort === 'OLDEST'
+                        ? 'bg-white/20 text-white'
+                        : 'text-gray-400 hover:text-white'
+                    }`}
+            >
+                Oldest
+            </button>
+        </div>
+    </div>
+
+    {/* Activities List */ }
+    <div className="space-y-2">
+        {displayActivities.map((activity, index) => (
+            <a
+                key={index}
+                href={activity.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`block p-3 rounded-lg bg-gradient-to-r ${getActivityColor(activity.type)} border hover:scale-[1.01] transition-transform`}
+            >
+                <div className="flex items-start gap-3">
+                    <div className="p-1.5 rounded bg-black/20">
+                        {getActivityIcon(activity.type)}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-0.5">
+                            <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-white/10 border border-white/20">
+                                {getActivityLabel(activity.type)}
+                            </span>
+                            <span className="text-xs text-gray-400">{getRelativeTime(activity.timestamp)}</span>
+                        </div>
+                        <p className="text-sm font-medium text-white mb-1">
+                            {activity.title}
+                        </p>
+                        <p className="text-xs text-gray-400">
+                            {activity.repoName}
+                        </p>
+                    </div>
+                    <svg className="w-4 h-4 text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                    </svg>
+                </div>
+            </a>
+        ))}
+    </div>
+
+    {/* Show More/Less Button */ }
+    {
+        sortedActivities.length > 10 && (
+            <div className="mt-4 text-center">
+                <button
+                    onClick={() => setShowAll(!showAll)}
+                    className="text-sm text-blue-400 hover:text-blue-300 font-medium"
+                >
+                    {showAll
+                        ? `Show Less ↑`
+                        : `Show All ${sortedActivities.length - 10} More ↓`
+                    }
+                </button>
+            </div>
+        )
+    }
+        </div >
     )
 }
