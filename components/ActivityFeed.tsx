@@ -127,6 +127,66 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                 </div>
             </div>
 
+            {/* Filter Tabs - YouTube Style */}
+            <div className="flex items-center gap-2 mb-4 overflow-x-auto pb-2">
+                <button
+                    onClick={() => setFilter('ALL')}
+                    className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'ALL' ? 'bg-white/20 text-white' : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                        }`}
+                >
+                    All
+                </button>
+                <button
+                    onClick={() => setFilter('PULL_REQUEST')}
+                    className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'PULL_REQUEST' ? 'bg-green-500/20 text-green-400 border border-green-500/30' : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                        }`}
+                >
+                    PRs
+                </button>
+                <button
+                    onClick={() => setFilter('ISSUE')}
+                    className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'ISSUE' ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30' : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                        }`}
+                >
+                    Issues
+                </button>
+                <button
+                    onClick={() => setFilter('COMMIT')}
+                    className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'COMMIT' ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30' : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                        }`}
+                >
+                    Commits
+                </button>
+                <button
+                    onClick={() => setFilter('REVIEW')}
+                    className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'REVIEW' ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30' : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                        }`}
+                >
+                    Reviews
+                </button>
+            </div>
+
+            {/* Sort & Count */}
+            <div className="flex items-center justify-between mb-4 text-sm">
+                <p className="text-gray-400">{sortedActivities.length} activities</p>
+                <div className="flex gap-2">
+                    <button
+                        onClick={() => setSort('RECENT')}
+                        className={`px-3 py-1 rounded text-xs font-medium transition-all ${sort === 'RECENT' ? 'bg-white/20 text-white' : 'text-gray-400 hover:text-white'
+                            }`}
+                    >
+                        Recent
+                    </button>
+                    <button
+                        onClick={() => setSort('OLDEST')}
+                        className={`px-3 py-1 rounded text-xs font-medium transition-all ${sort === 'OLDEST' ? 'bg-white/20 text-white' : 'text-gray-400 hover:text-white'
+                            }`}
+                    >
+                        Oldest
+                    </button>
+                </div>
+            </div>
+
             {/* Activities List - Scrollable */}
             <div className="space-y-2 max-h-[500px] overflow-y-auto pr-2">
                 {sortedActivities.map((activity, index) => (
