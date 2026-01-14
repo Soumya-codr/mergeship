@@ -405,8 +405,8 @@ export class EnhancedGitHubGraphQL {
     return []
   }
 
-  private processRecentActivity(contributions: any): RecentActivity[] {
-    const activities: RecentActivity[] = []
+  private processRecentActivity(contributions: any): ActivityItem[] {
+    const activities: ActivityItem[] = []
 
     // Process issues
     contributions.issueContributions?.nodes?.forEach((node: any) => {
