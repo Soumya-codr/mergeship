@@ -7,8 +7,18 @@ import { supabase } from '@/lib/supabase'
 import { motion } from 'framer-motion'
 import Image from 'next/image'
 import { ChartBarIcon, BoltIcon, CodeBracketIcon, BugAntIcon, FireIcon, ComputerDesktopIcon } from '@heroicons/react/24/solid'
-import ActivityFeed from '@/components/ActivityFeed'
-import RecommendedIssues from '@/components/RecommendedIssues'
+import dynamic from 'next/dynamic'
+
+// Disable SSR for client-heavy components to prevent hydration errors
+const ActivityFeed = dynamic(() => import('@/components/ActivityFeed'), {
+  ssr: false,
+  loading: () => <div className="glass-card p-8"><p className="text-gray-400">Loading activity...</p></div>
+})
+
+const RecommendedIssues = dynamic(() => import('@/components/RecommendedIssues'), {
+  ssr: false,
+  loading: () => <div className="glass-card p-8"><p className="text-gray-400">Loading recommendations...</p></div>
+})
 
 export default function ContributorDashboard() {
   const { user, profile, loading, refreshProfile } = useAuth()
