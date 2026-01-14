@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { ClockIcon, CodeBracketIcon, ChatBubbleLeftIcon, ArrowPathIcon, FunnelIcon, ChevronDownIcon } from '@heroicons/react/24/solid'
 
 interface Activity {
@@ -23,6 +23,15 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
     const [sort, setSort] = useState<SortType>('RECENT')
     const [selectedOrg, setSelectedOrg] = useState<string>('ALL')
     const [selectedRepo, setSelectedRepo] = useState<string>('ALL')
+    const [mounted, setMounted] = useState(false)
+
+    useEffect(() => {
+        setMounted(true)
+    }, [])
+
+    if (!mounted) {
+        return <div className="glass-card p-8"><p className="text-gray-400">Loading...</p></div>
+    }
 
     if (!activities || activities.length === 0) {
         return (
@@ -173,8 +182,8 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                 <button
                     onClick={() => { setFilter('ALL'); setSelectedOrg('ALL'); setSelectedRepo('ALL') }}
                     className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'ALL'
-                            ? 'bg-white/20 text-white'
-                            : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-white/5 text-gray-400 hover:bg-white/10'
                         }`}
                 >
                     All ({counts.ALL})
@@ -183,8 +192,8 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                 <button
                     onClick={() => { setFilter('PULL_REQUEST'); setSelectedOrg('ALL'); setSelectedRepo('ALL') }}
                     className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'PULL_REQUEST'
-                            ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-                            : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                        ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+                        : 'bg-white/5 text-gray-400 hover:bg-white/10'
                         }`}
                 >
                     PRs ({counts.PULL_REQUEST})
@@ -193,8 +202,8 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                 <button
                     onClick={() => { setFilter('ISSUE'); setSelectedOrg('ALL'); setSelectedRepo('ALL') }}
                     className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'ISSUE'
-                            ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
-                            : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                        ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30'
+                        : 'bg-white/5 text-gray-400 hover:bg-white/10'
                         }`}
                 >
                     Issues ({counts.ISSUE})
@@ -203,8 +212,8 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                 <button
                     onClick={() => { setFilter('COMMIT'); setSelectedOrg('ALL'); setSelectedRepo('ALL') }}
                     className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'COMMIT'
-                            ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
-                            : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                        ? 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
+                        : 'bg-white/5 text-gray-400 hover:bg-white/10'
                         }`}
                 >
                     Commits ({counts.COMMIT})
@@ -213,8 +222,8 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                 <button
                     onClick={() => { setFilter('REVIEW'); setSelectedOrg('ALL'); setSelectedRepo('ALL') }}
                     className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${filter === 'REVIEW'
-                            ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
-                            : 'bg-white/5 text-gray-400 hover:bg-white/10'
+                        ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
+                        : 'bg-white/5 text-gray-400 hover:bg-white/10'
                         }`}
                 >
                     Reviews ({counts.REVIEW})
@@ -262,8 +271,8 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                     <button
                         onClick={() => setSort('RECENT')}
                         className={`px-3 py-1 rounded text-xs font-medium transition-all ${sort === 'RECENT'
-                                ? 'bg-white/20 text-white'
-                                : 'text-gray-400 hover:text-white'
+                            ? 'bg-white/20 text-white'
+                            : 'text-gray-400 hover:text-white'
                             }`}
                     >
                         Recent
@@ -271,8 +280,8 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                     <button
                         onClick={() => setSort('OLDEST')}
                         className={`px-3 py-1 rounded text-xs font-medium transition-all ${sort === 'OLDEST'
-                                ? 'bg-white/20 text-white'
-                                : 'text-gray-400 hover:text-white'
+                            ? 'bg-white/20 text-white'
+                            : 'text-gray-400 hover:text-white'
                             }`}
                     >
                         Oldest
