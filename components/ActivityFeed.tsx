@@ -22,6 +22,8 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
     const [mounted, setMounted] = useState(false)
     const [filter, setFilter] = useState<FilterType>('ALL')
     const [sort, setSort] = useState<SortType>('RECENT')
+    const [viewMode, setViewMode] = useState<'list' | 'grouped'>('list')
+    const [expandedRepos, setExpandedRepos] = useState<Set<string>>(new Set())
 
     useEffect(() => {
         setMounted(true)
@@ -114,6 +116,25 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
         return sort === 'RECENT' ? timeB - timeA : timeA - timeB
     })
 
+    // Group activities by repository (for grouped view)
+    const groupedByRepo = sortedActivities.reduce((acc, activity) => {
+        if (!acc[activity.repoName]) {
+            acc[activity.repoName] = []
+        }
+        acc[activity.repoName].push(activity)
+        return acc
+    }, {} as Record<string, typeof sortedActivities>)
+
+    const toggleRepo = (repo: string) => {
+        const newExpanded = new Set(expandedRepos)
+        if (newExpanded.has(repo)) {
+            newExpanded.delete(repo)
+        } else {
+            newExpanded.add(repo)
+        }
+        setExpandedRepos(newExpanded)
+    }
+
     return (
         <div className="glass-card p-8">
             {/* Header */}
@@ -168,7 +189,25 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
 
             {/* Sort & Count */}
             <div className="flex items-center justify-between mb-4 text-sm">
-                <p className="text-gray-400">{sortedActivities.length} activities</p>
+                <div className="flex items-center gap-3">
+                    <p className="text-gray-400">{sortedActivities.length} activities</p>
+                    <div className="flex gap-1 bg-white/5 rounded p-1">
+                        <button
+                            onClick={() => setViewMode('list')}
+                            className={`px-2 py-0.5 rounded text-xs transition-all ${viewMode === 'list' ? 'bg-white/20 text-white' : 'text-gray-400'
+                                }`}
+                        >
+                            List
+                        </button>
+                        <button
+                            onClick={() => setViewMode('grouped')}
+                            className={`px-2 py-0.5 rounded text-xs transition-all ${viewMode === 'grouped' ? 'bg-white/20 text-white' : 'text-gray-400'
+                                }`}
+                        >
+                            By Repo
+                        </button>
+                    </div>
+                </div>
                 <div className="flex gap-2">
                     <button
                         onClick={() => setSort('RECENT')}
@@ -187,41 +226,121 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                 </div>
             </div>
 
-            {/* Activities List - Scrollable */}
+            {/* Activities List - Conditional View */}
             <div className="space-y-2 max-h-[500px] overflow-y-auto pr-2">
-                {sortedActivities.map((activity, index) => (
-                    <a
-                        key={index}
-                        href={activity.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`block p-3 rounded-lg bg-gradient-to-r ${getActivityColor(activity.type)} border hover:scale-[1.01] transition-transform`}
-                    >
-                        <div className="flex items-start gap-3">
-                            <div className="p-1.5 rounded bg-black/20">
-                                {getActivityIcon(activity.type)}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 mb-0.5">
-                                    <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-white/10 border border-white/20">
-                                        {getActivityLabel(activity.type)}
-                                    </span>
-                                    <span className="text-xs text-gray-400">{getRelativeTime(activity.timestamp)}</span>
+                {viewMode === 'list' ? (
+                    // LIST VIEW
+                    sortedActivities.map((activity, index) => (
+                        <a
+                            key={index}
+                            href={activity.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`block p-3 rounded-lg bg-gradient-to-r ${getActivityColor(activity.type)} border hover:scale-[1.01] transition-transform`}
+                        >
+                            <div className="flex items-start gap-3">
+                                <div className="p-1.5 rounded bg-black/20">
+                                    {getActivityIcon(activity.type)}
                                 </div>
-                                <p className="text-sm font-medium text-white mb-1">
-                                    {activity.title}
-                                </p>
-                                <p className="text-xs text-gray-400">
-                                    {activity.repoName}
-                                </p>
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2 mb-0.5">
+                                        <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-white/10 border border-white/20">
+                                            {getActivityLabel(activity.type)}
+                                        </span>
+                                        <span className="text-xs text-gray-400">{getRelativeTime(activity.timestamp)}</span>
+                                    </div>
+                                    <p className="text-sm font-medium text-white mb-1">{activity.title}</p>
+                                    <p className="text-xs text-gray-400">{activity.repoName}</p>
+                                </div>
+                                <svg className="w-4 h-4 text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                </svg>
                             </div>
-                            <svg className="w-4 h-4 text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                            </svg>
+                        </a>
+                    ))
+                ) : (
+                    // GROUPED VIEW BY REPO
+                    Object.entries(groupedByRepo).map(([repoName, repoActivities]) => (
+                        <div key={repoName} className="mb-2">
+                            <button
+                                onClick={() => toggleRepo(repoName)}
+                                className="w-full flex items-center justify-between p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-all border border-white/10"
+                            >
+                                <div className="flex items-center gap-2">
+                                    <span className="text-lg">
+                                        {expandedRepos.has(repoName) ? '▼' : '▶'}
+                                    </span>
+                                    <span className="font-medium text-white">{repoName}</span>
+                                    <span className="px-2 py-0.5 text-xs rounded-full bg-white/10 text-gray-400">
+                                        {repoActivities.length}
+                                    </span>
+                                </div>
+                            </button>
+
+                            {expandedRepos.has(repoName) && (
+                                <div className="mt-1 ml-4 space-y-1">
+                                    {repoActivities.map((activity, index) => (
+                                        <a
+                                            key={index}
+                                            href={activity.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className={`block p-2 rounded bg-gradient-to-r ${getActivityColor(activity.type)} border hover:scale-[1.01] transition-transform`}
+                                        >
+                                            <div className="flex items-start gap-2">
+                                                <div className="p-1 rounded bg-black/20">
+                                                    {getActivityIcon(activity.type)}
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="flex items-center gap-2 mb-0.5">
+                                                        <span className="px-1.5 py-0.5 text-xs font-semibold rounded-full bg-white/10">
+                                                            {getActivityLabel(activity.type)}
+                                                        </span>
+                                                        <span className="text-xs text-gray-400">{getRelativeTime(activity.timestamp)}</span>
+                                                    </div>
+                                                    <p className="text-sm font-medium text-white">{activity.title}</p>
+                                                </div>
+                                            </div>
+                                        </a>
+                                    ))}
+                                </div>
+                            )}
                         </div>
-                    </a>
-                ))}
+                    ))
+                )}
             </div>
+            <a
+                key={index}
+                href={activity.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`block p-3 rounded-lg bg-gradient-to-r ${getActivityColor(activity.type)} border hover:scale-[1.01] transition-transform`}
+            >
+                <div className="flex items-start gap-3">
+                    <div className="p-1.5 rounded bg-black/20">
+                        {getActivityIcon(activity.type)}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-0.5">
+                            <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-white/10 border border-white/20">
+                                {getActivityLabel(activity.type)}
+                            </span>
+                            <span className="text-xs text-gray-400">{getRelativeTime(activity.timestamp)}</span>
+                        </div>
+                        <p className="text-sm font-medium text-white mb-1">
+                            {activity.title}
+                        </p>
+                        <p className="text-xs text-gray-400">
+                            {activity.repoName}
+                        </p>
+                    </div>
+                    <svg className="w-4 h-4 text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                    </svg>
+                </div>
+            </a>
+                ))}
         </div>
+        </div >
     )
 }
