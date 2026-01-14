@@ -15,8 +15,13 @@ interface ActivityFeedProps {
     activities?: Activity[]
 }
 
+type FilterType = 'ALL' | 'PULL_REQUEST' | 'ISSUE' | 'COMMIT' | 'REVIEW'
+type SortType = 'RECENT' | 'OLDEST'
+
 export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
     const [mounted, setMounted] = useState(false)
+    const [filter, setFilter] = useState<FilterType>('ALL')
+    const [sort, setSort] = useState<SortType>('RECENT')
 
     useEffect(() => {
         setMounted(true)
@@ -97,6 +102,18 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
         return date.toLocaleDateString()
     }
 
+    // Filter activities
+    const filteredActivities = filter === 'ALL'
+        ? activities
+        : activities.filter(a => a.type === filter)
+
+    // Sort activities
+    const sortedActivities = [...filteredActivities].sort((a, b) => {
+        const timeA = new Date(a.timestamp).getTime()
+        const timeB = new Date(b.timestamp).getTime()
+        return sort === 'RECENT' ? timeB - timeA : timeA - timeB
+    })
+
     return (
         <div className="glass-card p-8">
             {/* Header */}
@@ -112,7 +129,7 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
 
             {/* Activities List - Scrollable */}
             <div className="space-y-2 max-h-[500px] overflow-y-auto pr-2">
-                {activities.map((activity, index) => (
+                {sortedActivities.map((activity, index) => (
                     <a
                         key={index}
                         href={activity.url}
