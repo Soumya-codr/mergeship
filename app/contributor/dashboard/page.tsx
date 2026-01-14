@@ -1,5 +1,9 @@
 import dynamic from 'next/dynamic'
 
+// Force dynamic rendering - don't try to statically generate this page!
+export const dynamic = 'force-dynamic'
+export const runtime = 'nodejs'
+
 // TRUE NUCLEAR FIX: Disable ALL SSR for entire dashboard route
 const ClientDashboard = dynamic(() => import('./client-dashboard'), {
   ssr: false, // NOTHING renders on server!
