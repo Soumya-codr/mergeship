@@ -309,38 +309,6 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
                     ))
                 )}
             </div>
-            <a
-                key={index}
-                href={activity.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`block p-3 rounded-lg bg-gradient-to-r ${getActivityColor(activity.type)} border hover:scale-[1.01] transition-transform`}
-            >
-                <div className="flex items-start gap-3">
-                    <div className="p-1.5 rounded bg-black/20">
-                        {getActivityIcon(activity.type)}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-0.5">
-                            <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-white/10 border border-white/20">
-                                {getActivityLabel(activity.type)}
-                            </span>
-                            <span className="text-xs text-gray-400">{getRelativeTime(activity.timestamp)}</span>
-                        </div>
-                        <p className="text-sm font-medium text-white mb-1">
-                            {activity.title}
-                        </p>
-                        <p className="text-xs text-gray-400">
-                            {activity.repoName}
-                        </p>
-                    </div>
-                    <svg className="w-4 h-4 text-gray-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                    </svg>
-                </div>
-            </a>
-                ))}
         </div>
-        </div >
     )
 }
