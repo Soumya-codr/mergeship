@@ -437,7 +437,7 @@ export class EnhancedGitHubGraphQL {
     // Sort by timestamp (most recent first)
     return activities.sort((a, b) =>
       new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-    ).slice(0, 100) // Fetch last 100 activities
+    ).slice(0, 20) // Limit to 20 most recent activities
   }
 
   private processAdvancedProfile(user: any): AdvancedProfile {
