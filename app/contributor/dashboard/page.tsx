@@ -27,6 +27,12 @@ export default function ContributorDashboard() {
   const [syncMode, setSyncMode] = useState<'basic' | 'detailed'>('basic')
   const [progress, setProgress] = useState(0)
   const [loadingText, setLoadingText] = useState('')
+  const [isClient, setIsClient] = useState(false)
+
+  // NUCLEAR FIX: Only render on client, NEVER on server
+  useEffect(() => {
+    setIsClient(true)
+  }, [])
 
   // Don't redirect while still checking auth
   useEffect(() => {
