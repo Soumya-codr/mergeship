@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
-    domains: ['avatars.githubusercontent.com', 'github.com', 'images.unsplash.com'],
+    domains: ['avatars.githubusercontent.com', 'github.com', 'images.unsplash.com', 'lh3.googleusercontent.com'],
   },
   async headers() {
     return [
