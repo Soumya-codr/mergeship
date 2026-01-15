@@ -92,7 +92,12 @@ export class GitHubAppManager {
     } else {
       // Fallback to GitHub App authentication (Server-to-Server)
       // This provides 5000 requests/hour instead of 60/hour for unauthenticated
-      octokit = this.app.octokit
+      if (this.app && this.app.octokit) {
+        octokit = this.app.octokit
+      } else {
+        console.warn('GitHub App Octokit not available for analyzeGitHubProfile fallback. Proceeding unauthenticated.')
+        octokit = new Octokit() // Fallback to unauthenticated Octokit
+      }
     }
 
     try {
