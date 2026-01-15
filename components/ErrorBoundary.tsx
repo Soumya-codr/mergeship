@@ -46,6 +46,11 @@ export class ErrorBoundary extends Component<Props, State> {
                 <div className="min-h-screen bg-black text-white flex items-center justify-center p-4">
                     <div className="max-w-md text-center">
                         <h1 className="text-2xl font-bold mb-4">Oops! Something went wrong</h1>
+                        {this.state.error && (
+                            <div className="mb-4 p-4 bg-red-950/50 border border-red-900 rounded-lg text-left overflow-auto max-h-48">
+                                <p className="text-red-200 font-mono text-xs break-all">{this.state.error.toString()}</p>
+                            </div>
+                        )}
                         <p className="text-gray-400 mb-6">We encountered an error. Please refresh the page.</p>
                         <button
                             onClick={() => window.location.reload()}
