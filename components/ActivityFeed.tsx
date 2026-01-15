@@ -32,31 +32,68 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
     const [isLoadingMore, setIsLoadingMore] = useState(false)
     const observerTarget = useRef<HTMLDivElement>(null)
 
+    // Filter activities
+    const filteredActivities = filter === 'ALL'
+        ? activities
+        : activities.filter(a => a.type === filter)
+
+    // Sort activities
+    const sortedActivities = [...filteredActivities].sort((a, b) => {
+        const timeA = new Date(a.timestamp).getTime()
+        const timeB = new Date(b.timestamp).getTime()
+        return sort === 'RECENT' ? timeB - timeA : timeA - timeB
+    })
+
+    // Infinite scroll: only show displayedCount items
+    const displayedActivities = sortedActivities.slice(0, displayedCount)
+    const hasMore = displayedCount < sortedActivities.length
+
+    // Load more activities
+    const loadMore = useCallback(() => {
+        if (isLoadingMore || !hasMore) return
+
+        setIsLoadingMore(true)
+        // Simulate loading delay for smooth UX
+        setTimeout(() => {
+            setDisplayedCount(prev => Math.min(prev + ITEMS_PER_PAGE, sortedActivities.length))
+            setIsLoadingMore(false)
+        }, 300)
+    }, [isLoadingMore, hasMore, sortedActivities.length])
+
+    // Mount check
     useEffect(() => {
         setMounted(true)
     }, [])
 
-    if (!mounted) {
-        return <div className="glass-card p-8"><p className="text-gray-400">Loading...</p></div>
-    }
+    // Intersection Observer for infinite scroll
+    useEffect(() => {
+        if (!mounted) return // Safe inside effect
 
-    if (!activities || activities.length === 0) {
-        return (
-            <div className="glass-card p-8">
-                <div className="flex items-center gap-3 mb-6">
-                    <div className="p-2 rounded-lg bg-gradient-to-r from-purple-500 to-pink-500 bg-opacity-20">
-                        <ClockIcon className="w-6 h-6 text-purple-400" />
-                    </div>
-                    <h3 className="text-2xl font-bold">Recent Activity</h3>
-                </div>
-                <div className="text-center py-12">
-                    <ClockIcon className="w-16 h-16 text-gray-600 mx-auto mb-4" />
-                    <p className="text-gray-400">No recent activity yet</p>
-                    <p className="text-sm text-gray-500 mt-2">Sync your data to see your recent GitHub activity</p>
-                </div>
-            </div>
+        const observer = new IntersectionObserver(
+            entries => {
+                if (entries[0].isIntersecting && hasMore && !isLoadingMore) {
+                    loadMore()
+                }
+            },
+            { threshold: 0.1 }
         )
-    }
+
+        const currentTarget = observerTarget.current
+        if (currentTarget) {
+            observer.observe(currentTarget)
+        }
+
+        return () => {
+            if (currentTarget) {
+                observer.unobserve(currentTarget)
+            }
+        }
+    }, [hasMore, isLoadingMore, loadMore, mounted])
+
+    // Reset displayed count when filter/sort changes
+    useEffect(() => {
+        setDisplayedCount(ITEMS_PER_PAGE)
+    }, [filter, sort])
 
     const getActivityIcon = (type: Activity['type']) => {
         switch (type) {
@@ -111,62 +148,6 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
         return date.toLocaleDateString()
     }
 
-    // Filter activities
-    const filteredActivities = filter === 'ALL'
-        ? activities
-        : activities.filter(a => a.type === filter)
-
-    // Sort activities
-    const sortedActivities = [...filteredActivities].sort((a, b) => {
-        const timeA = new Date(a.timestamp).getTime()
-        const timeB = new Date(b.timestamp).getTime()
-        return sort === 'RECENT' ? timeB - timeA : timeA - timeB
-    })
-
-    // Infinite scroll: only show displayedCount items
-    const displayedActivities = sortedActivities.slice(0, displayedCount)
-    const hasMore = displayedCount < sortedActivities.length
-
-    // Load more activities
-    const loadMore = useCallback(() => {
-        if (isLoadingMore || !hasMore) return
-
-        setIsLoadingMore(true)
-        // Simulate loading delay for smooth UX
-        setTimeout(() => {
-            setDisplayedCount(prev => Math.min(prev + ITEMS_PER_PAGE, sortedActivities.length))
-            setIsLoadingMore(false)
-        }, 300)
-    }, [isLoadingMore, hasMore, sortedActivities.length])
-
-    // Intersection Observer for infinite scroll
-    useEffect(() => {
-        const observer = new IntersectionObserver(
-            entries => {
-                if (entries[0].isIntersecting && hasMore && !isLoadingMore) {
-                    loadMore()
-                }
-            },
-            { threshold: 0.1 }
-        )
-
-        const currentTarget = observerTarget.current
-        if (currentTarget) {
-            observer.observe(currentTarget)
-        }
-
-        return () => {
-            if (currentTarget) {
-                observer.unobserve(currentTarget)
-            }
-        }
-    }, [hasMore, isLoadingMore, loadMore])
-
-    // Reset displayed count when filter/sort changes
-    useEffect(() => {
-        setDisplayedCount(ITEMS_PER_PAGE)
-    }, [filter, sort])
-
     // Group displayed activities by repository (for grouped view)
     const groupedByRepo = displayedActivities.reduce((acc, activity) => {
         if (!acc[activity.repoName]) {
@@ -184,6 +165,30 @@ export default function ActivityFeed({ activities = [] }: ActivityFeedProps) {
             newExpanded.add(repo)
         }
         setExpandedRepos(newExpanded)
+    }
+
+    // --- RENDER LOGIC ---
+
+    if (!mounted) {
+        return <div className="glass-card p-8"><p className="text-gray-400">Loading...</p></div>
+    }
+
+    if (!activities || activities.length === 0) {
+        return (
+            <div className="glass-card p-8">
+                <div className="flex items-center gap-3 mb-6">
+                    <div className="p-2 rounded-lg bg-gradient-to-r from-purple-500 to-pink-500 bg-opacity-20">
+                        <ClockIcon className="w-6 h-6 text-purple-400" />
+                    </div>
+                    <h3 className="text-2xl font-bold">Recent Activity</h3>
+                </div>
+                <div className="text-center py-12">
+                    <ClockIcon className="w-16 h-16 text-gray-600 mx-auto mb-4" />
+                    <p className="text-gray-400">No recent activity yet</p>
+                    <p className="text-sm text-gray-500 mt-2">Sync your data to see your recent GitHub activity</p>
+                </div>
+            </div>
+        )
     }
 
     return (
