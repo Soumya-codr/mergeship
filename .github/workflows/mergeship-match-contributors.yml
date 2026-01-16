@@ -1,0 +1,68 @@
+name: "🤝 MergeShip - Match Contributors to Issues"
+
+# Automatically matches contributors to new issues
+on:
+  issues:
+    types: [opened, labeled]
+
+jobs:
+  match-contributors:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Match Contributors
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const issueNumber = context.issue.number;
+            const issue = await github.rest.issues.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber
+            });
+
+            // Call MergeShip API to find matching contributors
+            const response = await fetch('https://mergeship.dev/api/workflows/match-contributors', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${{ secrets.MERGESHIP_API_KEY }}`
+              },
+              body: JSON.stringify({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issueNumber,
+                title: issue.data.title,
+                body: issue.data.body,
+                labels: issue.data.labels.map(l => l.name)
+              })
+            });
+
+            const result = await response.json();
+
+            if (result.success && result.matched_contributors.length > 0) {
+              // Post comment with matched contributors
+              const contributorsList = result.matched_contributors
+                .slice(0, 5)
+                .map((c, i) => 
+                  `${i + 1}. [@${c.github_username}](https://github.com/${c.github_username}) - ${c.match_score}% match\n   Skills: ${c.skills.join(', ')}`
+                )
+                .join('\n\n');
+
+              const comment = `## 🤝 MergeShip Contributor Recommendations\n\n` +
+                `We found ${result.matched_contributors.length} contributors who might be a good fit for this issue:\n\n` +
+                `${contributorsList}\n\n` +
+                `*These recommendations are based on contributor skills, past contributions, and issue requirements.*\n\n` +
+                `💡 **Tip**: Contributors can apply for this issue on [MergeShip](https://mergeship.dev)`;
+
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issueNumber,
+                body: comment
+              });
+
+              console.log(`✅ Matched ${result.matched_contributors.length} contributors`);
+            } else {
+              console.log('ℹ️  No matching contributors found');
+            }

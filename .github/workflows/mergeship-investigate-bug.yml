@@ -1,0 +1,89 @@
+name: "🐞 MergeShip - Investigate Bugs"
+
+# Investigates bug reports and suggests fixes
+on:
+  issues:
+    types: [labeled]
+
+jobs:
+  investigate-bug:
+    runs-on: ubuntu-latest
+    if: github.event.label.name == 'bug'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Investigate Bug
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const issueNumber = context.issue.number;
+            const issue = await github.rest.issues.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber
+            });
+
+            // Call MergeShip API to investigate bug
+            const response = await fetch('https://mergeship.dev/api/workflows/investigate-bug', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${{ secrets.MERGESHIP_API_KEY }}`
+              },
+              body: JSON.stringify({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issueNumber,
+                title: issue.data.title,
+                body: issue.data.body,
+                labels: issue.data.labels.map(l => l.name)
+              })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+              let comment = `## 🐞 Bug Investigation Report\n\n`;
+              
+              if (result.likely_files && result.likely_files.length > 0) {
+                comment += `### 📂 Likely Related Files\n\n`;
+                result.likely_files.forEach(file => {
+                  comment += `- \`${file.path}\` (${file.confidence}% confidence)\n`;
+                  if (file.reason) {
+                    comment += `  ${file.reason}\n`;
+                  }
+                });
+                comment += `\n`;
+              }
+
+              if (result.suggestions && result.suggestions.length > 0) {
+                comment += `### 💡 Suggested Actions\n\n`;
+                result.suggestions.forEach((suggestion, i) => {
+                  comment += `${i + 1}. ${suggestion}\n`;
+                });
+                comment += `\n`;
+              }
+
+              if (result.similar_issues && result.similar_issues.length > 0) {
+                comment += `### 🔗 Similar Past Issues\n\n`;
+                result.similar_issues.forEach(issue => {
+                  comment += `- #${issue.number}: ${issue.title} (${issue.status})\n`;
+                });
+                comment += `\n`;
+              }
+
+              comment += `*This investigation was performed by MergeShip AI. Please verify the suggestions before proceeding.*`;
+
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issueNumber,
+                body: comment
+              });
+
+              console.log('✅ Bug investigation complete');
+            } else {
+              console.error('❌ Failed to investigate bug:', result.error);
+            }

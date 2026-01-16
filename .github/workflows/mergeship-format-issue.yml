@@ -1,0 +1,87 @@
+name: "📝 MergeShip - Auto Format & Label Issues"
+
+# Automatically formats and labels new issues using MergeShip AI
+on:
+  issues:
+    types: [opened]
+
+jobs:
+  format-and-label:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Format and Label Issue
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const issueNumber = context.issue.number;
+            const issue = await github.rest.issues.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber
+            });
+
+            // Call MergeShip API to analyze and format issue
+            const response = await fetch('https://mergeship.dev/api/workflows/format-issue', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${{ secrets.MERGESHIP_API_KEY }}`
+              },
+              body: JSON.stringify({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issueNumber,
+                title: issue.data.title,
+                body: issue.data.body,
+                author: issue.data.user.login
+              })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+              // Update issue body if formatting changes were made
+              if (result.formatted_body) {
+                await github.rest.issues.update({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issueNumber,
+                  body: result.formatted_body
+                });
+              }
+
+              // Add suggested labels
+              if (result.labels && result.labels.length > 0) {
+                await github.rest.issues.addLabels({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issueNumber,
+                  labels: result.labels
+                });
+              }
+
+              // Add difficulty label if detected
+              if (result.difficulty) {
+                await github.rest.issues.addLabels({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issueNumber,
+                  labels: [`difficulty: ${result.difficulty}`]
+                });
+              }
+
+              // Post a comment with suggestions
+              if (result.comment) {
+                await github.rest.issues.createComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issueNumber,
+                  body: result.comment
+                });
+              }
+
+              console.log('✅ Issue formatted and labeled successfully');
+            } else {
+              console.error('❌ Failed to format issue:', result.error);
+            }

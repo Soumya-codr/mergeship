@@ -1,0 +1,97 @@
+name: "🔍 MergeShip - Auto Review PR"
+
+# Automatically reviews pull requests using MergeShip AI
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+jobs:
+  auto-review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Get PR diff
+        id: diff
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const pr = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number
+            });
+
+            const files = await github.rest.pulls.listFiles({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number
+            });
+
+            return {
+              pr: pr.data,
+              files: files.data
+            };
+
+      - name: AI Review PR
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const prData = ${{ steps.diff.outputs.result }};
+            
+            // Call MergeShip API for AI review
+            const response = await fetch('https://mergeship.dev/api/workflows/review-pr', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${{ secrets.MERGESHIP_API_KEY }}`
+              },
+              body: JSON.stringify({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pr_number: context.issue.number,
+                title: prData.pr.title,
+                body: prData.pr.body,
+                files: prData.files.map(f => ({
+                  filename: f.filename,
+                  status: f.status,
+                  additions: f.additions,
+                  deletions: f.deletions,
+                  changes: f.changes,
+                  patch: f.patch
+                })),
+                author: prData.pr.user.login
+              })
+            });
+
+            const review = await response.json();
+
+            if (review.success) {
+              // Post review comment
+              await github.rest.pulls.createReview({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: context.issue.number,
+                event: review.review_type || 'COMMENT',
+                body: review.review_body
+              });
+
+              // Add labels based on review
+              if (review.labels && review.labels.length > 0) {
+                await github.rest.issues.addLabels({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: context.issue.number,
+                  labels: review.labels
+                });
+              }
+
+              console.log('✅ PR reviewed successfully');
+            } else {
+              console.error( '❌ Failed to review PR:', review.error);
+            }
