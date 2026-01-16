@@ -84,7 +84,7 @@ function formatMarkdown(text: string): string {
     formatted = formatted.replace(/^(#{1,6})\s*(.+)$/gm, '\n$1 $2\n');
 
     // Clean up multiple newlines
-    formatted = formatted.replace mobile /\n{ 3,}/g, '\n\n');
+    formatted = formatted.replace(/\n{3,}/g, '\n\n');
 
     return formatted.trim();
 }

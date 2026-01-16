@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Search, Filter, Star, GitFork, AlertCircle, Eye, Settings, RefreshCw } from 'lucide-react';
+import { Search, Filter, Star, GitFork, AlertCircle, Eye, Settings, RefreshCw, Activity } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 interface Repository {
@@ -146,8 +146,8 @@ export default function RepositoriesPage() {
                                         <p className="text-sm text-gray-400">{repo.full_name}</p>
                                     </div>
                                     <div className={`px-2 py-1 rounded text-xs ${repo.is_active
-                                            ? 'bg-green-500/20 text-green-400'
-                                            : 'bg-gray-500/20 text-gray-400'
+                                        ? 'bg-green-500/20 text-green-400'
+                                        : 'bg-gray-500/20 text-gray-400'
                                         }`}>
                                         {repo.is_active ? 'Active' : 'Inactive'}
                                     </div>
@@ -195,6 +195,16 @@ export default function RepositoriesPage() {
 
                                 {/* Actions */}
                                 <div className="flex items-center space-x-2 pt-4 border-t border-gray-700">
+                                    <button
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            router.push(`/maintainer/repositories/${repo.id}/health`);
+                                        }}
+                                        className="flex-1 flex items-center justify-center space-x-2 px-3 py-2 bg-green-500/10 text-green-400 rounded-lg hover:bg-green-500/20 transition-colors text-sm"
+                                    >
+                                        <Activity className="w-4 h-4" />
+                                        <span>Health</span>
+                                    </button>
                                     <button
                                         onClick={(e) => {
                                             e.stopPropagation();
