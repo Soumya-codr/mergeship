@@ -1,19 +1,28 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 
 export default function AuthCallback() {
     const router = useRouter()
+    const searchParams = useSearchParams()
 
     useEffect(() => {
-        // Just redirect - let dashboard handle everything
+        // Get the role from query parameters
+        const role = searchParams.get('role')
+
+        // Redirect based on role
         const timer = setTimeout(() => {
-            router.replace('/contributor/dashboard')
+            if (role === 'maintainer') {
+                router.replace('/maintainer/onboarding')
+            } else {
+                // Default to contributor
+                router.replace('/contributor/dashboard')
+            }
         }, 100)
 
         return () => clearTimeout(timer)
-    }, [router])
+    }, [router, searchParams])
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-gray-950">

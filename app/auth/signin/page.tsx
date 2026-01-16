@@ -11,10 +11,11 @@ export default function SignInPage() {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [mounted, setMounted] = useState(false)
+  const [role, setRole] = useState<'maintainer' | 'contributor'>('contributor')
 
   useEffect(() => {
     setMounted(true)
-    
+
     // Check if user is already signed in
     const checkUser = async () => {
       const { data: { session } } = await supabase.auth.getSession()
@@ -22,27 +23,27 @@ export default function SignInPage() {
         router.push('/contributor/dashboard')
       }
     }
-    
+
     checkUser()
   }, [router])
 
   const handleGitHubSignIn = async () => {
     if (!mounted) return
-    
+
     setLoading(true)
-    
+
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'github',
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: `${window.location.origin}/auth/callback?role=${role}`,
           scopes: 'read:user user:email repo'
         }
       })
 
       if (error) {
         console.error('GitHub signin error:', error)
-        
+
         // Better error messages
         if (error.message.includes('Invalid login credentials')) {
           toast.error('GitHub authentication failed. Please try again.')
@@ -74,7 +75,7 @@ export default function SignInPage() {
     <div className="min-h-screen bg-gray-950 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
       {/* Simple gradient background */}
       <div className="absolute inset-0 bg-gradient-to-br from-gray-900 via-gray-950 to-black" />
-      
+
       <div className="max-w-md w-full space-y-8 relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -102,8 +103,37 @@ export default function SignInPage() {
             </p>
           </div>
 
+          {/* Role Selection */}
+          <div className="mt-6">
+            <label className="block text-sm font-medium text-gray-300 mb-2">
+              Sign in as:
+            </label>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setRole('contributor')}
+                className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all duration-300 ${role === 'contributor'
+                  ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/50'
+                  : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
+                  }`}
+              >
+                Contributor
+              </button>
+              <button
+                type="button"
+                onClick={() => setRole('maintainer')}
+                className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all duration-300 ${role === 'maintainer'
+                  ? 'bg-purple-600 text-white shadow-lg shadow-purple-500/50'
+                  : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
+                  }`}
+              >
+                Maintainer
+              </button>
+            </div>
+          </div>
+
           {/* GitHub Sign In Button */}
-          <div className="mt-8">
+          <div className="mt-6">
             <button
               onClick={handleGitHubSignIn}
               disabled={loading}

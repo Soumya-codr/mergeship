@@ -1,220 +1,258 @@
-'use client'
+'use client';
 
-import { useAuth } from '@/components/providers/AuthProvider'
-import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  Folder,
+  Users,
+  AlertCircle,
+  GitPullRequest,
+  TrendingUp,
+  Star,
+  GitFork,
+  Activity,
+  Settings,
+  Plus,
+} from 'lucide-react';
 
-// Mock realistic maintainer data
-const mockMaintainerProfile = {
-  name: 'Sarah Chen',
-  github_username: 'sarahchen',
-  level: 12,
-  total_xp: 8750,
-  projects_maintained: 8,
-  total_contributors: 156,
-  issues_managed: 342,
-  prs_reviewed: 189,
-  skill_level: 'Expert',
-  primary_languages: ['TypeScript', 'Rust', 'Go', 'Python'],
-  frameworks: ['React', 'Next.js', 'Svelte', 'FastAPI'],
-  avatar_url: 'https://avatars.githubusercontent.com/u/2?v=4'
+interface DashboardStats {
+  total_repos: number;
+  active_contributors: number;
+  open_issues: number;
+  pending_prs: number;
+  pending_applications: number;
+}
+
+interface RecentActivity {
+  id: string;
+  type: string;
+  message: string;
+  timestamp: string;
+  repository?: {
+    name: string;
+    full_name: string;
+  };
 }
 
 export default function MaintainerDashboard() {
-  const { user, profile, loading } = useAuth()
-  const router = useRouter()
-  const [displayProfile, setDisplayProfile] = useState(mockMaintainerProfile)
+  const router = useRouter();
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [activities, setActivities] = useState<RecentActivity[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Redirect to signin if not authenticated
-    if (!loading && !user) {
-      router.push('/auth/signin')
+    fetchDashboardData();
+  }, []);
+
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true);
+
+      // Fetch stats
+      const statsResponse = await fetch('/api/maintainer/dashboard/stats');
+      if (statsResponse.ok) {
+        const statsData = await statsResponse.json();
+        setStats(statsData.stats);
+      }
+
+      // Fetch activity
+      const activityResponse = await fetch('/api/maintainer/dashboard/activity');
+      if (activityResponse.ok) {
+        const activityData = await activityResponse.json();
+        setActivities(activityData.activities);
+      }
+    } catch (error) {
+      console.error('Error fetching dashboard data:', error);
+    } finally {
+      setLoading(false);
     }
-    
-    // Use real profile if available, otherwise use mock data
-    if (profile && profile.github_username) {
-      setDisplayProfile({
-        ...mockMaintainerProfile,
-        name: profile.name || mockMaintainerProfile.name,
-        github_username: profile.github_username,
-        avatar_url: profile.avatar_url || mockMaintainerProfile.avatar_url
-      })
-    } else if (user?.user_metadata) {
-      setDisplayProfile({
-        ...mockMaintainerProfile,
-        name: user.user_metadata.full_name || user.user_metadata.name || mockMaintainerProfile.name,
-        github_username: user.user_metadata.user_name || mockMaintainerProfile.github_username,
-        avatar_url: user.user_metadata.avatar_url || mockMaintainerProfile.avatar_url
-      })
-    }
-  }, [user, profile, loading, router])
+  };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-blue-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+          <p className="text-gray-400">Loading dashboard...</p>
+        </div>
       </div>
-    )
-  }
-
-  if (!loading && !user) {
-    return null
+    );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-blue-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8 flex items-center gap-4">
-          <img 
-            src={displayProfile.avatar_url} 
-            alt={displayProfile.name}
-            className="h-16 w-16 rounded-full border-4 border-white shadow-lg"
-          />
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">
-              Welcome back, {displayProfile.name}! 🚀
-            </h1>
-            <p className="text-gray-600 mt-1">
-              @{displayProfile.github_username} • Your projects are thriving today
-            </p>
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+      {/* Header */}
+      <div className="border-b border-gray-800 bg-gray-900/50 backdrop-blur-sm sticky top-0 z-10">
+        <div className="max-w-7xl mx-auto px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-white">Maintainer Dashboard</h1>
+              <p className="text-gray-400 text-sm mt-1">Manage your repositories and community</p>
+            </div>
+            <button
+              onClick={() => router.push('/maintainer/onboarding')}
+              className="flex items-center space-x-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Repository</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-6 py-8">
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          {/* Total Repositories */}
+          <div className="bg-gradient-to-br from-blue-500/10 to-blue-600/5 border border-blue-500/20 rounded-xl p-6 backdrop-blur-sm">
+            <div className="flex items-center justify-between mb-4">
+              <div className="p-3 bg-blue-500/20 rounded-lg">
+                <Folder className="w-6 h-6 text-blue-400" />
+              </div>
+              <span className="text-3xl font-bold text-white">{stats?.total_repos || 0}</span>
+            </div>
+            <h3 className="text-gray-400 text-sm font-medium">Total Repositories</h3>
+          </div>
+
+          {/* Active Contributors */}
+          <div className="bg-gradient-to-br from-green-500/10 to-green-600/5 border border-green-500/20 rounded-xl p-6 backdrop-blur-sm">
+            <div className="flex items-center justify-between mb-4">
+              <div className="p-3 bg-green-500/20 rounded-lg">
+                <Users className="w-6 h-6 text-green-400" />
+              </div>
+              <span className="text-3xl font-bold text-white">{stats?.active_contributors || 0}</span>
+            </div>
+            <h3 className="text-gray-400 text-sm font-medium">Active Contributors</h3>
+          </div>
+
+          {/* Open Issues */}
+          <div className="bg-gradient-to-br from-yellow-500/10 to-yellow-600/5 border border-yellow-500/20 rounded-xl p-6 backdrop-blur-sm">
+            <div className="flex items-center justify-between mb-4">
+              <div className="p-3 bg-yellow-500/20 rounded-lg">
+                <AlertCircle className="w-6 h-6 text-yellow-400" />
+              </div>
+              <span className="text-3xl font-bold text-white">{stats?.open_issues || 0}</span>
+            </div>
+            <h3 className="text-gray-400 text-sm font-medium">Open Issues</h3>
+          </div>
+
+          {/* Pending Applications */}
+          <div className="bg-gradient-to-br from-purple-500/10 to-purple-600/5 border border-purple-500/20 rounded-xl p-6 backdrop-blur-sm">
+            <div className="flex items-center justify-between mb-4">
+              <div className="p-3 bg-purple-500/20 rounded-lg">
+                <GitPullRequest className="w-6 h-6 text-purple-400" />
+              </div>
+              <span className="text-3xl font-bold text-white">{stats?.pending_applications || 0}</span>
+            </div>
+            <h3 className="text-gray-400 text-sm font-medium">Pending Applications</h3>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          {/* Level Card */}
-          <div className="card">
-            <div className="text-center">
-              <div className="h-16 w-16 bg-gradient-to-r from-green-500 to-blue-500 rounded-full mx-auto mb-4 flex items-center justify-center text-white font-bold text-xl">
-                {displayProfile.level}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Recent Activity */}
+          <div className="lg:col-span-2">
+            <div className="bg-gray-800/30 border border-gray-700 rounded-xl p-6 backdrop-blur-sm">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-semibold text-white flex items-center space-x-2">
+                  <Activity className="w-5 h-5 text-blue-400" />
+                  <span>Recent Activity</span>
+                </h2>
               </div>
-              <h3 className="text-lg font-semibold text-gray-900">Level {displayProfile.level}</h3>
-              <p className="text-sm text-gray-600">{displayProfile.total_xp.toLocaleString()} XP</p>
-              <div className="mt-3 w-full bg-gray-200 rounded-full h-2">
-                <div 
-                  className="bg-gradient-to-r from-green-500 to-blue-500 h-2 rounded-full" 
-                  style={{ width: '60%' }} 
-                />
-              </div>
-              <p className="text-xs text-gray-500 mt-1">1,250 XP to next level</p>
-            </div>
-          </div>
 
-          {/* Projects Card */}
-          <div className="card">
-            <div className="text-center">
-              <div className="h-12 w-12 bg-green-100 rounded-lg mx-auto mb-3 flex items-center justify-center">
-                <span className="text-2xl">📦</span>
-              </div>
-              <h3 className="text-lg font-semibold text-gray-900">Projects</h3>
-              <p className="text-2xl font-bold text-green-600">{displayProfile.projects_maintained}</p>
-              <p className="text-xs text-gray-500">Active repositories</p>
-            </div>
-          </div>
-
-          {/* Contributors Card */}
-          <div className="card">
-            <div className="text-center">
-              <div className="h-12 w-12 bg-blue-100 rounded-lg mx-auto mb-3 flex items-center justify-center">
-                <span className="text-2xl">👥</span>
-              </div>
-              <h3 className="text-lg font-semibold text-gray-900">Contributors</h3>
-              <p className="text-2xl font-bold text-blue-600">{displayProfile.total_contributors}</p>
-              <p className="text-xs text-gray-500">Across all projects</p>
-            </div>
-          </div>
-
-          {/* Reviews Card */}
-          <div className="card">
-            <div className="text-center">
-              <div className="h-12 w-12 bg-purple-100 rounded-lg mx-auto mb-3 flex items-center justify-center">
-                <span className="text-2xl">✅</span>
-              </div>
-              <h3 className="text-lg font-semibold text-gray-900">Reviews</h3>
-              <p className="text-2xl font-bold text-purple-600">{displayProfile.prs_reviewed}</p>
-              <p className="text-xs text-gray-500">PRs reviewed</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Project Overview */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-          <div className="card">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Your Top Projects</h3>
-            <div className="space-y-3">
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                <div>
-                  <h4 className="font-medium text-gray-900">awesome-react-components</h4>
-                  <p className="text-sm text-gray-600">⭐ 12.4k • 🍴 2.1k • TypeScript</p>
-                </div>
-                <span className="badge badge-success">Active</span>
-              </div>
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                <div>
-                  <h4 className="font-medium text-gray-900">next-auth-toolkit</h4>
-                  <p className="text-sm text-gray-600">⭐ 8.7k • 🍴 1.3k • JavaScript</p>
-                </div>
-                <span className="badge badge-warning">Needs Review</span>
-              </div>
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                <div>
-                  <h4 className="font-medium text-gray-900">rust-web-framework</h4>
-                  <p className="text-sm text-gray-600">⭐ 5.2k • 🍴 890 • Rust</p>
-                </div>
-                <span className="badge badge-success">Active</span>
+              <div className="space-y-4">
+                {activities.length === 0 ? (
+                  <div className="text-center py-12">
+                    <Activity className="w-12 h-12 text-gray-600 mx-auto mb-4" />
+                    <p className="text-gray-400">No recent activity</p>
+                    <p className="text-gray-500 text-sm mt-2">
+                      Activity will appear here as contributors interact with your repositories
+                    </p>
+                  </div>
+                ) : (
+                  activities.map((activity) => (
+                    <div
+                      key={activity.id}
+                      className="flex items-start space-x-4 p-4 bg-gray-800/50 rounded-lg border border-gray-700/50 hover:border-gray-600 transition-colors"
+                    >
+                      <div className="flex-1">
+                        <p className="text-white text-sm">{activity.message}</p>
+                        {activity.repository && (
+                          <p className="text-gray-400 text-xs mt-1">
+                            in {activity.repository.full_name}
+                          </p>
+                        )}
+                        <p className="text-gray-500 text-xs mt-2">
+                          {new Date(activity.timestamp).toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </div>
 
-          <div className="card">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Recent Activity</h3>
-            <div className="space-y-3">
-              <div className="flex items-center gap-3 p-3 bg-green-50 rounded-lg">
-                <div className="h-2 w-2 bg-green-500 rounded-full"></div>
-                <span className="text-sm text-gray-700">Merged PR #234 in <strong>awesome-react-components</strong></span>
-                <span className="text-xs text-gray-500 ml-auto">1h ago</span>
-              </div>
-              <div className="flex items-center gap-3 p-3 bg-blue-50 rounded-lg">
-                <div className="h-2 w-2 bg-blue-500 rounded-full"></div>
-                <span className="text-sm text-gray-700">Reviewed 3 PRs in <strong>next-auth-toolkit</strong></span>
-                <span className="text-xs text-gray-500 ml-auto">3h ago</span>
-              </div>
-              <div className="flex items-center gap-3 p-3 bg-purple-50 rounded-lg">
-                <div className="h-2 w-2 bg-purple-500 rounded-full"></div>
-                <span className="text-sm text-gray-700">Released v2.1.0 of <strong>rust-web-framework</strong></span>
-                <span className="text-xs text-gray-500 ml-auto">1d ago</span>
-              </div>
-              <div className="flex items-center gap-3 p-3 bg-orange-50 rounded-lg">
-                <div className="h-2 w-2 bg-orange-500 rounded-full"></div>
-                <span className="text-sm text-gray-700">Closed 5 issues across projects</span>
-                <span className="text-xs text-gray-500 ml-auto">2d ago</span>
-              </div>
-            </div>
-          </div>
-        </div>
+          {/* Quick Actions */}
+          <div className="space-y-6">
+            {/* Quick Actions Card */}
+            <div className="bg-gray-800/30 border border-gray-700 rounded-xl p-6 backdrop-blur-sm">
+              <h2 className="text-xl font-semibold text-white mb-4">Quick Actions</h2>
+              <div className="space-y-3">
+                <button
+                  onClick={() => router.push('/maintainer/repositories')}
+                  className="w-full flex items-center justify-between p-3 bg-gray-800/50 rounded-lg border border-gray-700 hover:border-blue-500 hover:bg-blue-500/10 transition-all text-left group"
+                >
+                  <div className="flex items-center space-x-3">
+                    <Folder className="w-5 h-5 text-gray-400 group-hover:text-blue-400" />
+                    <span className="text-white">Manage Repositories</span>
+                  </div>
+                </button>
 
-        {/* Coming Soon Section */}
-        <div className="card text-center">
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">🚧 Advanced Maintainer Tools Coming Soon</h2>
-          <p className="text-gray-600 mb-6">
-            We're building powerful tools to help you manage your projects more effectively, 
-            find quality contributors, and grow your community.
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
-            <div className="p-4 bg-green-50 rounded-lg">
-              <h3 className="font-semibold text-green-900">🎯 Smart Contributor Matching</h3>
-              <p className="text-green-700">Find the perfect contributors for your issues</p>
+                <button
+                  onClick={() => router.push('/maintainer/contributors')}
+                  className="w-full flex items-center justify-between p-3 bg-gray-800/50 rounded-lg border border-gray-700 hover:border-green-500 hover:bg-green-500/10 transition-all text-left group"
+                >
+                  <div className="flex items-center space-x-3">
+                    <Users className="w-5 h-5 text-gray-400 group-hover:text-green-400" />
+                    <span className="text-white">View Contributors</span>
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => router.push('/maintainer/analytics')}
+                  className="w-full flex items-center justify-between p-3 bg-gray-800/50 rounded-lg border border-gray-700 hover:border-purple-500 hover:bg-purple-500/10 transition-all text-left group"
+                >
+                  <div className="flex items-center space-x-3">
+                    <TrendingUp className="w-5 h-5 text-gray-400 group-hover:text-purple-400" />
+                    <span className="text-white">Analytics</span>
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => router.push('/maintainer/settings')}
+                  className="w-full flex items-center justify-between p-3 bg-gray-800/50 rounded-lg border border-gray-700 hover:border-gray-500 hover:bg-gray-500/10 transition-all text-left group"
+                >
+                  <div className="flex items-center space-x-3">
+                    <Settings className="w-5 h-5 text-gray-400 group-hover:text-gray-300" />
+                    <span className="text-white">Settings</span>
+                  </div>
+                </button>
+              </div>
             </div>
-            <div className="p-4 bg-blue-50 rounded-lg">
-              <h3 className="font-semibold text-blue-900">📊 Advanced Analytics</h3>
-              <p className="text-blue-700">Deep insights into project health and growth</p>
-            </div>
-            <div className="p-4 bg-purple-50 rounded-lg">
-              <h3 className="font-semibold text-purple-900">🤖 Automated Workflows</h3>
-              <p className="text-purple-700">Smart automation for common tasks</p>
+
+            {/* Help Card */}
+            <div className="bg-gradient-to-br from-blue-500/10 to-purple-500/10 border border-blue-500/20 rounded-xl p-6 backdrop-blur-sm">
+              <h3 className="text-white font-semibold mb-2">Need Help?</h3>
+              <p className="text-gray-400 text-sm mb-4">
+                Check out our documentation to learn how to make the most of MergeShip
+              </p>
+              <button className="w-full px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm">
+                View Documentation
+              </button>
             </div>
           </div>
         </div>
       </div>
     </div>
-  )
+  );
 }
