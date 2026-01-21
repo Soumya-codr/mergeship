@@ -13,10 +13,12 @@ import {
   Plus,
   Building2,
   ChevronDown,
+  LogOut,
 } from 'lucide-react';
 import StatsCard from '@/components/maintainer/StatsCard';
 import PriorityQueue from '@/components/maintainer/PriorityQueue';
 import TeamWorkload from '@/components/maintainer/TeamWorkload';
+import { supabase } from '@/lib/supabase';
 
 interface Organization {
   id: string;
@@ -96,6 +98,40 @@ export default function MaintainerDashboard() {
       console.error('Error fetching dashboard data:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      // Sign out from Supabase
+      await supabase.auth.signOut();
+
+      // Clear all localStorage
+      localStorage.clear();
+
+      // Clear all sessionStorage
+      sessionStorage.clear();
+
+      // Clear specific Supabase auth keys from storage
+      const keysToRemove = [
+        'supabase.auth.token',
+        'sb-access-token',
+        'sb-refresh-token',
+      ];
+      keysToRemove.forEach(key => {
+        localStorage.removeItem(key);
+        sessionStorage.removeItem(key);
+      });
+
+      // Redirect to home page
+      router.push('/');
+
+      // Force reload to clear any cached data
+      window.location.href = '/';
+    } catch (error) {
+      console.error('Error during logout:', error);
+      // Still redirect even if error
+      window.location.href = '/';
     }
   };
 
@@ -189,13 +225,23 @@ export default function MaintainerDashboard() {
               )}
             </div>
 
-            <button
-              onClick={() => router.push('/maintainer/onboarding')}
-              className="flex items-center space-x-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Repository</span>
-            </button>
+            <div className="flex items-center space-x-3">
+              <button
+                onClick={handleLogout}
+                className="flex items-center space-x-2 px-4 py-2 bg-red-500/10 border border-red-500/30 text-red-400 rounded-lg hover:bg-red-500/20 hover:border-red-500/50 transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Logout</span>
+              </button>
+
+              <button
+                onClick={() => router.push('/maintainer/onboarding')}
+                className="flex items-center space-x-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Repository</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
