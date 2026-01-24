@@ -8,7 +8,7 @@ import { CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
 export default function MaintainerOnboarding() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [status, setStatus] = useState<'loading' | 'success' | 'error' | 'connect'>('connect');
+  const [status, setStatus] = useState<'loading' | 'success' | 'error' | 'connect'>('loading');
   const [message, setMessage] = useState('');
 
   useEffect(() => {
@@ -27,8 +27,19 @@ export default function MaintainerOnboarding() {
     } else if (error) {
       setStatus('error');
       setMessage(getErrorMessage(error));
+    } else {
+      // No error or success, ready to connect
+      setStatus('connect');
     }
   }, [searchParams, router]);
+
+  if (status === 'loading') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950 flex items-center justify-center p-6">
+        <Loader2 className="w-8 h-8 animate-spin text-purple-400" />
+      </div>
+    );
+  }
 
   if (status === 'success') {
     return (
@@ -73,7 +84,10 @@ function getErrorMessage(error: string): string {
     'missing_installation_id': 'Installation ID is missing. Please try again.',
     'installation_failed': 'Failed to complete installation. Please check your permissions and try again.',
     'unauthorized': 'You need to be logged in to connect an organization.',
+    'invalid_state': 'Invalid or expired installation link. Please start a new installation.',
+    'state_expired': 'Installation link expired. Please start a new installation.',
   };
 
   return errorMessages[error] || 'An unexpected error occurred. Please try again.';
 }
+

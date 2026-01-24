@@ -56,8 +56,6 @@ export async function GET(request: NextRequest) {
                 account_login: account.login,
                 account_id: account.id,
                 account_type: account.type || 'Organization',
-                access_token: tokenData.token,
-                token_expires_at: tokenData.expires_at,
                 permissions: installation.permissions,
                 repository_selection: installation.repository_selection,
             });
@@ -73,38 +71,51 @@ export async function GET(request: NextRequest) {
 
         if (existingOrg) {
             // Update existing organization
-            const { data: updatedOrg } = await supabase
+            const { data: updatedOrg, error: updateError } = await supabase
                 .from('organizations')
                 .update({
-                    installation_id: installation.id,
-                    access_token: tokenData.token,
-                    token_expires_at: tokenData.expires_at,
-                    connected: true,
-                    app_installed_at: new Date().toISOString(),
+                    github_installation_id: installation.id,
                 })
                 .eq('id', existingOrg.id)
                 .select()
                 .single();
 
-            orgId = updatedOrg!.id;
+            if (updateError || !updatedOrg) {
+                console.error('Failed to update organization:', updateError);
+                return NextResponse.json(
+                    { error: 'Failed to update organization in database' },
+                    { status: 500 }
+                );
+            }
+
+            orgId = updatedOrg.id;
         } else {
             // Create new organization
-            const { data: newOrg } = await supabase
+            const { data: newOrg, error: insertError } = await supabase
                 .from('organizations')
                 .insert({
                     login: account.login,
                     name: account.login,
                     avatar_url: account.avatar_url,
-                    installation_id: installation.id,
-                    access_token: tokenData.token,
-                    token_expires_at: tokenData.expires_at,
-                    connected: true,
-                    app_installed_at: new Date().toISOString(),
+                    github_installation_id: installation.id,
+                    github_id: account.id,
+                    type: account.type || 'Organization',
+                    webhook_secret: 'temp_secret_' + Date.now(),
+                    permissions: installation.permissions,
+                    repository_selection: installation.repository_selection,
                 })
                 .select()
                 .single();
 
-            orgId = newOrg!.id;
+            if (insertError || !newOrg) {
+                console.error('Failed to create organization:', insertError);
+                return NextResponse.json(
+                    { error: 'Failed to create organization in database' },
+                    { status: 500 }
+                );
+            }
+
+            orgId = newOrg.id;
 
             // Add current user as maintainer
             await supabase.from('organization_members').insert({

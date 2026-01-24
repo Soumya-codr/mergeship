@@ -5,10 +5,30 @@ import { createServerClient } from '@/lib/supabase-server';
 /**
  * GitHub App credentials from environment
  */
+console.log('RAW ENV CHECK:', {
+    GITHUB_APP_ID: process.env.GITHUB_APP_ID,
+    GITHUB_APP_CLIENT_ID: process.env.GITHUB_APP_CLIENT_ID,
+    GITHUB_APP_PRIVATE_KEY: process.env.GITHUB_APP_PRIVATE_KEY?.substring(0, 100) + '...',
+    GITHUB_APP_PRIVATE_KEY_type: typeof process.env.GITHUB_APP_PRIVATE_KEY,
+    GITHUB_APP_PRIVATE_KEY_length: process.env.GITHUB_APP_PRIVATE_KEY?.length,
+});
+
 const GITHUB_APP_ID = process.env.GITHUB_APP_ID!;
-const GITHUB_APP_PRIVATE_KEY = process.env.GITHUB_APP_PRIVATE_KEY!;
+const GITHUB_APP_PRIVATE_KEY = process.env.GITHUB_APP_PRIVATE_KEY;
 const GITHUB_APP_CLIENT_ID = process.env.GITHUB_APP_CLIENT_ID!;
 const GITHUB_APP_CLIENT_SECRET = process.env.GITHUB_APP_CLIENT_SECRET!;
+
+// Validation
+console.log('DEBUG: GITHUB_APP_PRIVATE_KEY type:', typeof GITHUB_APP_PRIVATE_KEY);
+console.log('DEBUG: GITHUB_APP_PRIVATE_KEY length:', GITHUB_APP_PRIVATE_KEY?.length);
+console.log('DEBUG: GITHUB_APP_PRIVATE_KEY first 50 chars:', GITHUB_APP_PRIVATE_KEY?.substring(0, 50));
+console.log('DEBUG: Truthy check:', !!GITHUB_APP_PRIVATE_KEY);
+
+if (!GITHUB_APP_PRIVATE_KEY) {
+    console.error('GITHUB_APP_PRIVATE_KEY is undefined!');
+    console.error('Available env vars:', Object.keys(process.env).filter(k => k.includes('GITHUB')));
+    throw new Error('GITHUB_APP_PRIVATE_KEY environment variable is not set');
+}
 
 /**
  * Create an authenticated Octokit instance for a specific installation

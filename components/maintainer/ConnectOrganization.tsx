@@ -25,6 +25,10 @@ export default function ConnectOrganization({ onSuccess }: ConnectOrganizationPr
             const data = await response.json();
 
             if (!response.ok) {
+                // Handle specific error cases
+                if (response.status === 401) {
+                    throw new Error('Please log in to connect your organization. Redirecting to login...');
+                }
                 throw new Error(data.error || 'Failed to initiate connection');
             }
 
@@ -32,10 +36,19 @@ export default function ConnectOrganization({ onSuccess }: ConnectOrganizationPr
             // GitHub will show ONLY organizations where user has admin access
             window.location.href = data.installUrl;
         } catch (err: any) {
-            setError(err.message || 'Failed to connect organization');
+            const errorMessage = err.message || 'Failed to connect organization';
+            setError(errorMessage);
             setLoading(false);
+
+            // If unauthorized, redirect to login after showing error
+            if (err.message?.includes('log in')) {
+                setTimeout(() => {
+                    window.location.href = '/api/auth/signin';
+                }, 2000);
+            }
         }
     };
+
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950 to-slate-950 flex items-center justify-center p-6">

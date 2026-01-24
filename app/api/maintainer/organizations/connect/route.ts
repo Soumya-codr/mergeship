@@ -1,11 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createServerClient } from '@/lib/supabase-server';
+import { randomBytes } from 'crypto';
 
-const GITHUB_APP_CLIENT_ID = process.env.GITHUB_APP_CLIENT_ID!;
-// Temporarily hardcode to test
-const GITHUB_APP_SLUG = 'mergeship-ayush-patel-56';
-
-console.log('🔍 DEBUG - GITHUB_APP_SLUG:', GITHUB_APP_SLUG);
-console.log('🔍 DEBUG - From ENV:', process.env.GITHUB_APP_SLUG);
+const GITHUB_APP_SLUG = process.env.GITHUB_APP_SLUG || 'mergeship-ayush-patel-56';
 
 /**
  * Initiate GitHub App installation for an organization
@@ -13,9 +10,44 @@ console.log('🔍 DEBUG - From ENV:', process.env.GITHUB_APP_SLUG);
  */
 export async function POST(request: NextRequest) {
     try {
-        // Build GitHub App installation URL
-        // GitHub will automatically show organizations where user is admin/owner
+        const supabase = createServerClient();
+
+        // Get current user - MUST be authenticated
+        const { data: { user }, error: userError } = await supabase.auth.getUser();
+
+        if (userError || !user) {
+            return NextResponse.json(
+                { error: 'You must be logged in to connect an organization' },
+                { status: 401 }
+            );
+        }
+
+        // Generate a secure state token
+        const token = randomBytes(32).toString('hex');
+        const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes from now
+
+        // Store the state token in the database
+        const { error: tokenError } = await supabase
+            .from('installation_state_tokens')
+            .insert({
+                token,
+                user_id: user.id,
+                expires_at: expiresAt.toISOString(),
+            });
+
+        if (tokenError) {
+            console.error('Failed to store state token:', tokenError);
+            return NextResponse.json(
+                { error: 'Failed to generate installation token' },
+                { status: 500 }
+            );
+        }
+
+        // Build GitHub App installation URL with state parameter
         const installUrl = new URL(`https://github.com/apps/${GITHUB_APP_SLUG}/installations/new`);
+        installUrl.searchParams.set('state', token);
+
+        console.log('🔐 Generated installation state token for user:', user.id);
 
         return NextResponse.json({
             installUrl: installUrl.toString(),
@@ -44,12 +76,11 @@ export async function GET(request: NextRequest) {
     }
 
     try {
-        const { createServerClient } = await import('@/lib/supabase-server');
         const supabase = createServerClient();
 
         const { data: org, error } = await supabase
             .from('organizations')
-            .select('id, login, connected, installation_id, token_expires_at')
+            .select('id, login, github_installation_id')
             .eq('id', orgId)
             .single();
 
@@ -60,15 +91,9 @@ export async function GET(request: NextRequest) {
             );
         }
 
-        const isExpired = org.token_expires_at
-            ? new Date(org.token_expires_at) < new Date()
-            : false;
-
         return NextResponse.json({
-            connected: org.connected && !isExpired,
-            installationId: org.installation_id,
-            expiresAt: org.token_expires_at,
-            needsReconnect: isExpired,
+            connected: !!org.github_installation_id,
+            installationId: org.github_installation_id,
         });
     } catch (error) {
         console.error('Failed to check connection status:', error);

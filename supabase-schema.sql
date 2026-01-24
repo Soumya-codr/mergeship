@@ -27,6 +27,41 @@ CREATE TABLE organizations (
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
+-- GitHub Installations (tracks GitHub App installations)
+CREATE TABLE github_installations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  installation_id BIGINT UNIQUE NOT NULL,
+  account_login VARCHAR(255) NOT NULL,
+  account_id BIGINT NOT NULL,
+  account_type VARCHAR(20) NOT NULL,
+  permissions JSONB NOT NULL,
+  repository_selection VARCHAR(20) NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Installation State Tokens (for maintaining user identity through GitHub OAuth)
+CREATE TABLE installation_state_tokens (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  token TEXT UNIQUE NOT NULL,
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+  used BOOLEAN DEFAULT false,
+  used_at TIMESTAMP WITH TIME ZONE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Organization Members (maintainers who have access to an organization)
+CREATE TABLE organization_members (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  organization_id UUID REFERENCES organizations(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  role VARCHAR(50) NOT NULL CHECK (role IN ('owner', 'maintainer', 'member')),
+  added_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  UNIQUE(organization_id, user_id)
+);
+
+
 -- Repositories
 CREATE TABLE repositories (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -307,6 +342,18 @@ CREATE INDEX idx_xp_transactions_created_at ON xp_transactions(created_at);
 CREATE INDEX idx_webhook_events_processed ON webhook_events(processed);
 CREATE INDEX idx_webhook_events_github_delivery_id ON webhook_events(github_delivery_id);
 
+-- Indexes for GitHub installations and state tokens
+CREATE INDEX idx_github_installations_installation_id ON github_installations(installation_id);
+CREATE INDEX idx_github_installations_account_id ON github_installations(account_id);
+
+CREATE INDEX idx_installation_state_tokens_token ON installation_state_tokens(token);
+CREATE INDEX idx_installation_state_tokens_user_id ON installation_state_tokens(user_id);
+CREATE INDEX idx_installation_state_tokens_expires_at ON installation_state_tokens(expires_at);
+CREATE INDEX idx_installation_state_tokens_used ON installation_state_tokens(used);
+
+CREATE INDEX idx_organization_members_organization_id ON organization_members(organization_id);
+CREATE INDEX idx_organization_members_user_id ON organization_members(user_id);
+
 -- Functions for updating timestamps
 CREATE OR REPLACE FUNCTION update_updated_at_column()
 RETURNS TRIGGER AS $$
@@ -316,13 +363,24 @@ BEGIN
 END;
 $$ language 'plpgsql';
 
+-- Function to clean up expired state tokens
+CREATE OR REPLACE FUNCTION cleanup_expired_state_tokens()
+RETURNS void AS $$
+BEGIN
+    DELETE FROM installation_state_tokens
+    WHERE expires_at < NOW() OR (used = true AND used_at < NOW() - INTERVAL '1 hour');
+END;
+$$ language 'plpgsql';
+
 -- Triggers for auto-updating timestamps
 CREATE TRIGGER update_organizations_updated_at BEFORE UPDATE ON organizations FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER update_github_installations_updated_at BEFORE UPDATE ON github_installations FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_repositories_updated_at BEFORE UPDATE ON repositories FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_users_updated_at BEFORE UPDATE ON users FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_issues_updated_at BEFORE UPDATE ON issues FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_pull_requests_updated_at BEFORE UPDATE ON pull_requests FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_community_groups_updated_at BEFORE UPDATE ON community_groups FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
 
 -- Row Level Security (RLS) policies
 ALTER TABLE organizations ENABLE ROW LEVEL SECURITY;
