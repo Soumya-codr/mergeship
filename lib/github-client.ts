@@ -4,41 +4,38 @@ import { createServerClient } from '@/lib/supabase-server';
 
 /**
  * GitHub App credentials from environment
+ * Note: These are loaded lazily to avoid build-time execution
  */
-console.log('RAW ENV CHECK:', {
-    GITHUB_APP_ID: process.env.GITHUB_APP_ID,
-    GITHUB_APP_CLIENT_ID: process.env.GITHUB_APP_CLIENT_ID,
-    GITHUB_APP_PRIVATE_KEY: process.env.GITHUB_APP_PRIVATE_KEY?.substring(0, 100) + '...',
-    GITHUB_APP_PRIVATE_KEY_type: typeof process.env.GITHUB_APP_PRIVATE_KEY,
-    GITHUB_APP_PRIVATE_KEY_length: process.env.GITHUB_APP_PRIVATE_KEY?.length,
-});
+function getGitHubAppCredentials() {
+    const GITHUB_APP_ID = process.env.GITHUB_APP_ID;
+    const GITHUB_APP_PRIVATE_KEY = process.env.GITHUB_APP_PRIVATE_KEY;
+    const GITHUB_APP_CLIENT_ID = process.env.GITHUB_APP_CLIENT_ID;
+    const GITHUB_APP_CLIENT_SECRET = process.env.GITHUB_APP_CLIENT_SECRET;
 
-const GITHUB_APP_ID = process.env.GITHUB_APP_ID!;
-const GITHUB_APP_PRIVATE_KEY = process.env.GITHUB_APP_PRIVATE_KEY!;
-const GITHUB_APP_CLIENT_ID = process.env.GITHUB_APP_CLIENT_ID!;
-const GITHUB_APP_CLIENT_SECRET = process.env.GITHUB_APP_CLIENT_SECRET!;
+    if (!GITHUB_APP_ID || !GITHUB_APP_PRIVATE_KEY || !GITHUB_APP_CLIENT_ID || !GITHUB_APP_CLIENT_SECRET) {
+        throw new Error('Missing GitHub App credentials in environment variables');
+    }
 
-// Validation
-console.log('DEBUG: GITHUB_APP_PRIVATE_KEY type:', typeof GITHUB_APP_PRIVATE_KEY);
-console.log('DEBUG: GITHUB_APP_PRIVATE_KEY length:', GITHUB_APP_PRIVATE_KEY?.length);
-console.log('DEBUG: GITHUB_APP_PRIVATE_KEY first 50 chars:', GITHUB_APP_PRIVATE_KEY?.substring(0, 50));
-console.log('DEBUG: Truthy check:', !!GITHUB_APP_PRIVATE_KEY);
-
-if (!GITHUB_APP_PRIVATE_KEY) {
-    console.error('GITHUB_APP_PRIVATE_KEY is undefined!');
-    console.error('Available env vars:', Object.keys(process.env).filter(k => k.includes('GITHUB')));
-    throw new Error('GITHUB_APP_PRIVATE_KEY environment variable is not set');
+    return {
+        appId: GITHUB_APP_ID,
+        privateKey: GITHUB_APP_PRIVATE_KEY,
+        clientId: GITHUB_APP_CLIENT_ID,
+        clientSecret: GITHUB_APP_CLIENT_SECRET,
+    };
 }
+
 
 /**
  * Create an authenticated Octokit instance for a specific installation
  */
 export async function createInstallationClient(installationId: number): Promise<Octokit> {
+    const credentials = getGitHubAppCredentials();
+
     const octokit = new Octokit({
         authStrategy: createAppAuth,
         auth: {
-            appId: GITHUB_APP_ID,
-            privateKey: GITHUB_APP_PRIVATE_KEY.replace(/\\n/g, '\n'),
+            appId: credentials.appId,
+            privateKey: credentials.privateKey.replace(/\\n/g, '\n'),
             installationId,
         },
     });
@@ -111,6 +108,8 @@ export async function exchangeCodeForToken(code: string): Promise<{
     token: string;
     expiresAt: string;
 }> {
+    const credentials = getGitHubAppCredentials();
+
     const response = await fetch('https://github.com/login/oauth/access_token', {
         method: 'POST',
         headers: {
@@ -118,8 +117,8 @@ export async function exchangeCodeForToken(code: string): Promise<{
             Accept: 'application/json',
         },
         body: JSON.stringify({
-            client_id: GITHUB_APP_CLIENT_ID,
-            client_secret: GITHUB_APP_CLIENT_SECRET,
+            client_id: credentials.clientId,
+            client_secret: credentials.clientSecret,
             code,
         }),
     });
