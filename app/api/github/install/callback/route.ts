@@ -182,7 +182,7 @@ export async function GET(request: NextRequest) {
         }
 
         // Fetch and sync organization data in background
-        syncOrganizationData(orgId, account.login, Number(installationId)).catch((error) => {
+        syncOrganizationData(supabase, orgId, account.login, Number(installationId)).catch((error) => {
             console.error('⚠️ Background sync failed:', error);
         });
 
@@ -203,8 +203,7 @@ export async function GET(request: NextRequest) {
 /**
  * Sync organization data from GitHub
  */
-async function syncOrganizationData(orgId: string, orgLogin: string, installationId: number) {
-    const supabase = createServerClient();
+async function syncOrganizationData(supabase: any, orgId: string, orgLogin: string, installationId: number) {
     const octokit = await createInstallationClient(installationId);
 
     try {
