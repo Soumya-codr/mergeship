@@ -12,6 +12,16 @@ export async function GET(request: NextRequest) {
     const setupAction = searchParams.get('setup_action');
     const code = searchParams.get('code');
 
+    console.log('📥 Callback received:', { installationId, setupAction, code });
+
+    // If no installation_id, user might have just completed setup
+    // Redirect them to dashboard with a message to refresh organizations
+    if (!installationId && setupAction === 'install') {
+        return NextResponse.redirect(
+            new URL('/maintainer/dashboard?message=installation_complete', request.url)
+        );
+    }
+
     if (!installationId) {
         return NextResponse.redirect(
             new URL('/maintainer/onboarding?error=missing_installation_id', request.url)
