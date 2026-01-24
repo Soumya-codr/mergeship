@@ -8,16 +8,10 @@ interface ConnectOrganizationProps {
 }
 
 export default function ConnectOrganization({ onSuccess }: ConnectOrganizationProps) {
-    const [orgLogin, setOrgLogin] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
     const handleConnect = async () => {
-        if (!orgLogin.trim()) {
-            setError('Please enter your organization name');
-            return;
-        }
-
         setLoading(true);
         setError('');
 
@@ -25,7 +19,7 @@ export default function ConnectOrganization({ onSuccess }: ConnectOrganizationPr
             const response = await fetch('/api/maintainer/organizations/connect', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orgLogin: orgLogin.trim() }),
+                body: JSON.stringify({}), // No org name - GitHub handles selection
             });
 
             const data = await response.json();
@@ -35,6 +29,7 @@ export default function ConnectOrganization({ onSuccess }: ConnectOrganizationPr
             }
 
             // Redirect to GitHub App installation
+            // GitHub will show ONLY organizations where user has admin access
             window.location.href = data.installUrl;
         } catch (err: any) {
             setError(err.message || 'Failed to connect organization');
@@ -64,17 +59,23 @@ export default function ConnectOrganization({ onSuccess }: ConnectOrganizationPr
                         <StepItem
                             number={1}
                             title="Install GitHub App"
-                            description="Grant MergeShip access to your organization repositories"
+                            description="You'll be redirected to GitHub to authorize MergeShip"
                             status="active"
                         />
                         <StepItem
                             number={2}
-                            title="Select Repositories"
-                            description="Choose which repositories you want to track"
+                            title="Select Your Organization"
+                            description="GitHub will show only organizations where you're an admin/owner"
                             status="pending"
                         />
                         <StepItem
                             number={3}
+                            title="Choose Repositories"
+                            description="Select which repositories you want to track"
+                            status="pending"
+                        />
+                        <StepItem
+                            number={4}
                             title="Start Managing"
                             description="Access your command center and start optimizing your workflow"
                             status="pending"
@@ -84,17 +85,13 @@ export default function ConnectOrganization({ onSuccess }: ConnectOrganizationPr
 
                 {/* Connection Form */}
                 <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8">
-                    <label className="block text-sm font-medium text-slate-300 mb-3">
-                        Organization Name (optional)
-                    </label>
-                    <input
-                        type="text"
-                        value={orgLogin}
-                        onChange={(e) => setOrgLogin(e.target.value)}
-                        placeholder="your-organization"
-                        className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent mb-4"
-                        disabled={loading}
-                    />
+                    <h3 className="text-lg font-semibold text-white mb-3">
+                        Ready to Connect?
+                    </h3>
+                    <p className="text-sm text-slate-400 mb-6">
+                        Click the button below to install the MergeShip GitHub App.
+                        You'll be redirected to GitHub where you can select which organization to connect.
+                    </p>
 
                     {error && (
                         <div className="flex items-center gap-2 text-red-400 text-sm mb-4 p-3 bg-red-500/10 rounded-lg">
@@ -122,7 +119,7 @@ export default function ConnectOrganization({ onSuccess }: ConnectOrganizationPr
                     </button>
 
                     <p className="text-sm text-slate-400 mt-4 text-center">
-                        You'll be redirected to GitHub to authorize the app
+                        You'll choose your organization on GitHub's secure page
                     </p>
                 </div>
 
@@ -133,7 +130,8 @@ export default function ConnectOrganization({ onSuccess }: ConnectOrganizationPr
                         <div>
                             <h3 className="text-white font-semibold mb-1">Secure & Private</h3>
                             <p className="text-sm text-slate-400">
-                                MergeShip follows GitHub's security best practices. You can revoke access anytime from your organization settings.
+                                GitHub will show you only the organizations where you have admin access.
+                                You can revoke access anytime from your organization settings.
                             </p>
                         </div>
                     </div>
