@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 const GITHUB_APP_CLIENT_ID = process.env.GITHUB_APP_CLIENT_ID!;
+const GITHUB_APP_SLUG = process.env.GITHUB_APP_SLUG || 'mergeship';
 
 /**
  * Initiate GitHub App installation for an organization
@@ -10,7 +11,7 @@ export async function POST(request: NextRequest) {
         const { orgLogin } = await request.json();
 
         // Build GitHub App installation URL
-        const installUrl = new URL('https://github.com/apps/YOUR_APP_NAME/installations/new');
+        const installUrl = new URL(`https://github.com/apps/${GITHUB_APP_SLUG}/installations/new`);
 
         // Add suggested target organization if provided
         if (orgLogin) {
