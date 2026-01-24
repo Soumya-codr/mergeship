@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 const GITHUB_APP_CLIENT_ID = process.env.GITHUB_APP_CLIENT_ID!;
-const GITHUB_APP_SLUG = process.env.GITHUB_APP_SLUG || 'mergeship';
+// Temporarily hardcode to test
+const GITHUB_APP_SLUG = 'mergeship-ayush-patel-56';
+
+console.log('🔍 DEBUG - GITHUB_APP_SLUG:', GITHUB_APP_SLUG);
+console.log('🔍 DEBUG - From ENV:', process.env.GITHUB_APP_SLUG);
 
 /**
  * Initiate GitHub App installation for an organization
