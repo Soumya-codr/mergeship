@@ -5,22 +5,13 @@ const GITHUB_APP_SLUG = process.env.GITHUB_APP_SLUG || 'mergeship';
 
 /**
  * Initiate GitHub App installation for an organization
+ * GitHub will show user ONLY the organizations they have access to
  */
 export async function POST(request: NextRequest) {
     try {
-        const { orgLogin } = await request.json();
-
         // Build GitHub App installation URL
+        // GitHub will automatically show organizations where user is admin/owner
         const installUrl = new URL(`https://github.com/apps/${GITHUB_APP_SLUG}/installations/new`);
-
-        // Add suggested target organization if provided
-        if (orgLogin) {
-            installUrl.searchParams.set('suggested_target_id', orgLogin);
-        }
-
-        // Set callback URL
-        const callbackUrl = `${process.env.NEXT_PUBLIC_APP_URL}/api/github/install/callback`;
-        installUrl.searchParams.set('state', 'install');
 
         return NextResponse.json({
             installUrl: installUrl.toString(),
