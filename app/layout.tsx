@@ -4,6 +4,9 @@ import { AuthProvider } from '@/components/providers/AuthProvider'
 
 const inter = Inter({ subsets: ['latin'] })
 
+// Force dynamic rendering since we use cookies for authentication
+export const dynamic = 'force-dynamic'
+
 export const metadata = {
   title: 'MergeShip - The Future of Open Source',
   description: 'Connect with perfect projects, level up your skills, and build meaningful contributions through intelligent matching and gamified experiences.',
