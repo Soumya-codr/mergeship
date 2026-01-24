@@ -56,7 +56,8 @@ END;
 $$ language 'plpgsql';
 
 -- Trigger for auto-updating timestamps on github_installations
-CREATE TRIGGER IF NOT EXISTS update_github_installations_updated_at 
+DROP TRIGGER IF EXISTS update_github_installations_updated_at ON github_installations;
+CREATE TRIGGER update_github_installations_updated_at 
   BEFORE UPDATE ON github_installations 
   FOR EACH ROW 
   EXECUTE FUNCTION update_updated_at_column();
